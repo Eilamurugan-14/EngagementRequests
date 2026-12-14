@@ -2,7 +2,11 @@ import { Fragment, useEffect, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import ButtonBase from "@mui/material/ButtonBase";
+import Checkbox from "@mui/material/Checkbox";
 import Chip from "@mui/material/Chip";
+import Collapse from "@mui/material/Collapse";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import InputAdornment from "@mui/material/InputAdornment";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
@@ -16,6 +20,7 @@ import {
   getPublishedDate,
   getReleaseType,
 } from "../utils/releaseNoteUtils";
+import { getReleaseDemoVideoUrl } from "../config/releaseDemoVideos";
 import ReleaseNoteDemoAction from "../components/ReleaseNoteDemoAction";
 import ReleaseNotePreviewDialog from "../components/ReleaseNotePreviewDialog";
 
@@ -355,17 +360,44 @@ function ReleaseDateGroup({ date, notes, onReadMore, latestId }) {
   );
 }
 
-function ReleaseMonthGroup({ group, onReadMore, latestId }) {
+function ReleaseMonthGroup({
+  group,
+  expanded,
+  onToggle,
+  onReadMore,
+  latestId,
+}) {
+  const contentId = `release-month-${group.month
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")}`;
+
   return (
     <Box sx={{ mb: 2.75 }}>
-      <Box
+      <ButtonBase
+        component="button"
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={contentId}
+        onClick={onToggle}
         sx={{
+          position: "sticky",
+          top: 0,
+          zIndex: 1,
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          width: "100%",
+          pt: 0.75,
           pb: 1,
           mb: 1.25,
+          backgroundColor: "#f3f6f8",
           borderBottom: "1px solid #dce5eb",
+          textAlign: "left",
+          cursor: "pointer",
+          "&:focus-visible": {
+            outline: "2px solid #078bb2",
+            outlineOffset: 2,
+          },
         }}
       >
         <Typography
@@ -378,46 +410,53 @@ function ReleaseMonthGroup({ group, onReadMore, latestId }) {
         >
           {group.month}
         </Typography>
-        <Typography
-          sx={{ color: "#8495a4", fontSize: "0.78rem" }}
+        <ExpandMoreIcon
+          aria-hidden="true"
+          sx={{
+            color: "#71879a",
+            transform: expanded ? "rotate(180deg)" : "rotate(0deg)",
+            transition: "transform 180ms ease",
+          }}
+        />
+      </ButtonBase>
+      <Collapse in={expanded} timeout="auto" unmountOnExit>
+        <Box
+          id={contentId}
+          sx={{
+            position: "relative",
+            "&::before": {
+              position: "absolute",
+              top: 12,
+              bottom: 12,
+              left: { xs: 95, sm: 152 },
+              width: "2px",
+              borderRadius: 2,
+              backgroundColor: "#dceaf1",
+              content: '""',
+            },
+          }}
         >
-          {group.count} {group.count === 1 ? "release" : "releases"}
-        </Typography>
-      </Box>
-      <Box
-        sx={{
-          position: "relative",
-          "&::before": {
-            position: "absolute",
-            top: 12,
-            bottom: 12,
-            left: { xs: 95, sm: 152 },
-            width: "2px",
-            borderRadius: 2,
-            backgroundColor: "#dceaf1",
-            content: '""',
-          },
-        }}
-      >
-        {group.dates.map((dateGroup) => (
-          <ReleaseDateGroup
-            key={dateGroup.date}
-            date={dateGroup.date}
-            notes={dateGroup.notes}
-            onReadMore={onReadMore}
-            latestId={latestId}
-          />
-        ))}
-      </Box>
+          {group.dates.map((dateGroup) => (
+            <ReleaseDateGroup
+              key={dateGroup.date}
+              date={dateGroup.date}
+              notes={dateGroup.notes}
+              onReadMore={onReadMore}
+              latestId={latestId}
+            />
+          ))}
+        </Box>
+      </Collapse>
     </Box>
   );
 }
 
 function ReleaseNotesCenter() {
   const [releaseNotes, setReleaseNotes] = useState([]);
+  const [expandedMonths, setExpandedMonths] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedReleaseType, setSelectedReleaseType] =
-    useState("All");
+  const [selectedReleaseTypes, setSelectedReleaseTypes] = useState([]);
+  const [demoAvailableOnly, setDemoAvailableOnly] = useState(false);
   const [selectedReleaseNote, setSelectedReleaseNote] =
     useState(null);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -461,25 +500,33 @@ function ReleaseNotesCenter() {
   }, []);
 
   const normalizedSearchTerm = searchTerm.trim().toLowerCase();
-  const searchedReleaseNotes = [...releaseNotes]
+  const filteredReleaseNotes = [...releaseNotes]
     .sort(
       (first, second) =>
         getPublishedTimestamp(second) - getPublishedTimestamp(first)
     )
     .filter((note) => {
-    const searchableText = [
-      note.Title,
-      note.Version,
-      note.Summary,
-    ].join(" ").toLowerCase();
+      const searchableText = [
+        note.Title,
+        note.Version,
+        note.Summary,
+        getReleaseType(note),
+      ]
+        .join(" ")
+        .toLowerCase();
+      const matchesSearch = searchableText.includes(normalizedSearchTerm);
+      const matchesReleaseType =
+        selectedReleaseTypes.length === 0 ||
+        selectedReleaseTypes.includes(getReleaseType(note));
+      const matchesDemoAvailability =
+        !demoAvailableOnly || Boolean(getReleaseDemoVideoUrl(note.Title));
 
-    return searchableText.includes(normalizedSearchTerm);
+      return (
+        matchesSearch &&
+        matchesReleaseType &&
+        matchesDemoAvailability
+      );
     });
-  const filteredReleaseNotes = searchedReleaseNotes.filter(
-    (note) =>
-      selectedReleaseType === "All" ||
-      getReleaseType(note) === selectedReleaseType
-  );
   const groupedReleaseNotes =
     groupReleaseNotesByMonth(filteredReleaseNotes);
   const latestReleaseNoteId =
@@ -492,6 +539,37 @@ function ReleaseNotesCenter() {
 
   function closePreview() {
     setPreviewOpen(false);
+  }
+
+  function toggleReleaseType(releaseType) {
+    setSelectedReleaseTypes((currentReleaseTypes) =>
+      currentReleaseTypes.includes(releaseType)
+        ? currentReleaseTypes.filter((type) => type !== releaseType)
+        : [...currentReleaseTypes, releaseType]
+    );
+  }
+
+  function isMonthExpanded(month, index) {
+    return expandedMonths === null
+      ? index === 0
+      : expandedMonths.has(month);
+  }
+
+  function toggleMonth(month) {
+    setExpandedMonths((currentExpandedMonths) => {
+      const nextExpandedMonths =
+        currentExpandedMonths === null
+          ? new Set(groupedReleaseNotes.slice(0, 1).map((group) => group.month))
+          : new Set(currentExpandedMonths);
+
+      if (nextExpandedMonths.has(month)) {
+        nextExpandedMonths.delete(month);
+      } else {
+        nextExpandedMonths.add(month);
+      }
+
+      return nextExpandedMonths;
+    });
   }
 
   return (
@@ -557,10 +635,11 @@ function ReleaseNotesCenter() {
             <Box
               sx={{
                 display: "flex",
+                flexWrap: { xs: "wrap", sm: "nowrap" },
                 alignItems: "center",
                 gap: 1,
                 width: { xs: "100%", sm: "auto" },
-                flex: { sm: "0 1 400px" },
+                flex: { sm: "0 1 540px" },
               }}
             >
               <TextField
@@ -569,7 +648,7 @@ function ReleaseNotesCenter() {
                 aria-label="Search release notes"
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Search release notes"
+                placeholder="Search by title, version, type, or description..."
                 InputProps={{
                   startAdornment: (
                     <InputAdornment position="start">
@@ -578,7 +657,7 @@ function ReleaseNotesCenter() {
                   ),
                 }}
                 sx={{
-                  flex: 1,
+                  flex: { xs: "1 1 100%", sm: 1 },
                   minWidth: 0,
                   "& .MuiOutlinedInput-input": {
                     py: 1,
@@ -634,15 +713,48 @@ function ReleaseNotesCenter() {
                 {releaseTypeFilters.map((filter) => (
                   <MenuItem
                     key={filter.value}
-                    selected={selectedReleaseType === filter.value}
-                    onClick={() => {
-                      setSelectedReleaseType(filter.value);
-                      setFilterMenuAnchor(null);
-                    }}
+                    role="menuitemcheckbox"
+                    aria-checked={
+                      filter.value === "All"
+                        ? selectedReleaseTypes.length === 0
+                        : selectedReleaseTypes.includes(filter.value)
+                    }
+                    onClick={() =>
+                      filter.value === "All"
+                        ? setSelectedReleaseTypes([])
+                        : toggleReleaseType(filter.value)
+                    }
                   >
+                    <Checkbox
+                      checked={
+                        filter.value === "All"
+                          ? selectedReleaseTypes.length === 0
+                          : selectedReleaseTypes.includes(filter.value)
+                      }
+                      size="small"
+                      tabIndex={-1}
+                      disableRipple
+                      sx={{ p: 0.5, mr: 1 }}
+                    />
                     {filter.label}
                   </MenuItem>
                 ))}
+                <MenuItem
+                  role="menuitemcheckbox"
+                  aria-checked={demoAvailableOnly}
+                  onClick={() => {
+                    setDemoAvailableOnly((availableOnly) => !availableOnly);
+                  }}
+                >
+                  <Checkbox
+                    checked={demoAvailableOnly}
+                    size="small"
+                    tabIndex={-1}
+                    disableRipple
+                    sx={{ p: 0.5, mr: 1 }}
+                  />
+                  Demo Available
+                </MenuItem>
               </Menu>
             </Box>
           </Box>
@@ -670,10 +782,12 @@ function ReleaseNotesCenter() {
               pt: 0.25,
             }}
           >
-            {groupedReleaseNotes.map((group) => (
+            {groupedReleaseNotes.map((group, index) => (
               <ReleaseMonthGroup
                 key={group.month}
                 group={group}
+                expanded={isMonthExpanded(group.month, index)}
+                onToggle={() => toggleMonth(group.month)}
                 onReadMore={openPreview}
                 latestId={latestReleaseNoteId}
               />
