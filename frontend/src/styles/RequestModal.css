@@ -1,15 +1,3 @@
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-
-  display: flex;
-  justify-content: center;
-  align-items: center;
-
-  z-index: 999;
-}
-
 .modal-content {
   width: 800px;
   max-width: 95%;
@@ -32,6 +20,32 @@
   cursor: pointer;
 }
 
+.modal-header button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.modal-header button:focus-visible,
+.cancel-btn:focus-visible,
+.submit-btn:focus-visible,
+.quarter-option input:focus-visible {
+  outline: 2px solid #005f7a;
+  outline-offset: 2px;
+}
+
+.form-group input:focus-visible,
+.form-group select:focus-visible,
+.form-group textarea:focus-visible {
+  outline: 2px solid #005f7a;
+  outline-offset: 1px;
+}
+
+.form-group input.field-invalid:focus-visible,
+.form-group select.field-invalid:focus-visible,
+.form-group textarea.field-invalid:focus-visible {
+  outline-color: #9d1235;
+}
+
 .request-form {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -44,6 +58,17 @@
 }
 
 .form-group label {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.quarter-fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+
+.quarter-fieldset legend {
   margin-bottom: 6px;
   font-weight: 600;
 }
@@ -150,9 +175,15 @@
   cursor: pointer;
 }
 
+.cancel-btn:disabled,
+.submit-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .submit-btn {
   padding: 10px 20px;
-  background: #0ea5d1;
+  background: #005f7a;
   color: white;
   border: none;
   border-radius: 6px;

@@ -1,10 +1,9 @@
 import { AgGridReact } from "ag-grid-react";
-import { AllCommunityModule, ModuleRegistry, themeQuartz } from "ag-grid-community";
+import { themeQuartz } from "ag-grid-community";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import "../../styles/RequestTable.css";
 import "../../styles/ManagerApprovalGrid.css";
-
-ModuleRegistry.registerModules([AllCommunityModule]);
+import "./registerGridModules";
 
 const managerActionColumn = {
   headerName: "Action",
@@ -126,7 +125,11 @@ function ManagerStatusRenderer({ value }) {
 function ManagerApprovalGrid({ requests, showActions, onView, onGridReady }) {
   return (
     <div className="manager-grid-shell">
-      <div className="ag-theme-quartz manager-grid">
+      <div
+        className="ag-theme-quartz manager-grid"
+        role="region"
+        aria-label="Manager approval requests table"
+      >
         <AgGridReact
           rowData={requests}
           columnDefs={showActions ? managerColumnDefs : managerHistoryColumnDefs}
@@ -142,7 +145,6 @@ function ManagerApprovalGrid({ requests, showActions, onView, onGridReady }) {
           paginationPageSize={10}
           paginationPageSizeSelector={[10, 25, 50]}
           domLayout="autoHeight"
-          suppressCellFocus
           animateRows
           rowClass="manager-grid-row"
           overlayNoRowsTemplate="<span>No requests found</span>"

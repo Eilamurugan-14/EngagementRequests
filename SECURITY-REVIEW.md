@@ -68,6 +68,7 @@ The application is not safe to expose beyond a controlled prototype environment.
 
 - **Severity:** High
 - **Affected file and line:** [backend/server.js](./backend/server.js#L19)
+- **Status:** Remediated after the assessment. The server now allows only the configured `CORS_ORIGINS` list, defaulting to the Vite development and preview origins.
 - **Vulnerable code:**
   ```js
   app.use(cors());
@@ -82,6 +83,7 @@ The application is not safe to expose beyond a controlled prototype environment.
 
 - **Severity:** Medium
 - **Affected file and lines:** [backend/controllers/profileController.js](./backend/controllers/profileController.js#L55-L62)
+- **Status:** Remediated after the assessment. The endpoint now returns a generic error message while retaining server-side error logging.
 - **Vulnerable code:**
   ```js
   res.status(500).json({

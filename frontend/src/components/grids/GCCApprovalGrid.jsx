@@ -1,11 +1,9 @@
 import { AgGridReact } from "ag-grid-react";
-import { AllCommunityModule, ModuleRegistry, themeQuartz } from "ag-grid-community";
+import { themeQuartz } from "ag-grid-community";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import "../../styles/RequestTable.css";
 import "../../styles/GCCApprovalGrid.css";
-
-
-ModuleRegistry.registerModules([AllCommunityModule]);
+import "./registerGridModules";
 
 const gccActionColumn = {
   headerName: "Action",
@@ -131,7 +129,11 @@ function GCCStatusRenderer({ value }) {
 function GCCApprovalGrid({ requests, showActions, onView, onGridReady }) {
   return (
     <div className="gcc-grid-shell">
-      <div className="ag-theme-quartz gcc-grid">
+      <div
+        className="ag-theme-quartz gcc-grid"
+        role="region"
+        aria-label="GCC approval requests table"
+      >
         <AgGridReact
           rowData={requests}
           columnDefs={showActions ? gccColumnDefs : gccHistoryColumnDefs}
@@ -148,7 +150,6 @@ function GCCApprovalGrid({ requests, showActions, onView, onGridReady }) {
           paginationPageSize={10}
           paginationPageSizeSelector={[10, 25, 50]}
           domLayout="autoHeight"
-          suppressCellFocus
           animateRows
           rowClass="gcc-grid-row"
           overlayNoRowsTemplate="<span>No requests found</span>"

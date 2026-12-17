@@ -21,6 +21,7 @@ function ReleaseNotePreviewDialog({
       maxWidth="md"
       fullWidth
       className="release-note-view-dialog"
+      aria-labelledby="release-note-preview-title"
     >
 
       <DialogContent className="release-note-view-content">
@@ -29,6 +30,7 @@ function ReleaseNotePreviewDialog({
           releaseNote={releaseNote}
           publishedDate={getPublishedDate(releaseNote)}
           onClose={onClose}
+          titleId="release-note-preview-title"
         />
 
       </DialogContent>

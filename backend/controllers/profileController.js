@@ -71,8 +71,7 @@ WHERE IsActive = 1
     console.error(error);
 
     res.status(500).json({
-      message: error.message,
-      details: error.odbcErrors,
+      message: "Unable to fetch announcements",
     });
   }
 }

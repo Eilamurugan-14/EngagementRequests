@@ -24,8 +24,13 @@
   background: #f3f4f6 !important;
 }
 
+.header button:focus-visible {
+  outline: 2px solid #007da3;
+  outline-offset: 2px;
+}
+
 .logo {
-  color: #0085ad;
+  color: #005f7a;
   font-weight: 700;
 }
 
@@ -47,7 +52,6 @@
   justify-content: center;
 
   font-weight: 600;
-  cursor: pointer;
 }
 .header-right .MuiBadge-badge {
   background-color: #007DA3;

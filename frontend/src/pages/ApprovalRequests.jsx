@@ -4,7 +4,6 @@ import ManagerApprovalGrid from "../components/grids/ManagerApprovalGrid";
 import ApprovalModal from "../components/ApprovalModal";
 import { getRequests } from "../services/api";
 import FileDownloadIcon from "@mui/icons-material/FileDownload";
-import { exportGridData, getExportFileName } from "../utils/exportExcel";
 
 const MANAGER_EXPORT_COLUMNS = [
   "id",
@@ -175,31 +174,43 @@ function ApprovalRequests() {
       ? pendingRequests
       : historyRequests;
 
-  const handleExport = () => {
-    exportGridData({
-      api: gridApi,
-      fileName: getExportFileName(
-        "Manager_Approval_Requests"
-      ),
-      sheetName:
-        activeTab === "requests"
-          ? "Requests"
-          : "Event History",
-      columnKeys: MANAGER_EXPORT_COLUMNS,
-      headerNames: MANAGER_EXPORT_HEADERS,
-      onSuccess: () =>
-        setToast({
-          type: "success",
-          message:
-            "Excel exported successfully",
-        }),
-      onError: () =>
-        setToast({
-          type: "error",
-          message:
-            "Failed to export Excel",
-        }),
-    });
+  const handleExport = async () => {
+    try {
+      const { exportGridData, getExportFileName } = await import(
+        "../utils/exportExcel"
+      );
+
+      exportGridData({
+        api: gridApi,
+        fileName: getExportFileName(
+          "Manager_Approval_Requests"
+        ),
+        sheetName:
+          activeTab === "requests"
+            ? "Requests"
+            : "Event History",
+        columnKeys: MANAGER_EXPORT_COLUMNS,
+        headerNames: MANAGER_EXPORT_HEADERS,
+        onSuccess: () =>
+          setToast({
+            type: "success",
+            message:
+              "Excel exported successfully",
+          }),
+        onError: () =>
+          setToast({
+            type: "error",
+            message:
+              "Failed to export Excel",
+          }),
+      });
+    } catch (error) {
+      console.error("Failed to load Excel export:", error);
+      setToast({
+        type: "error",
+        message: "Failed to export Excel",
+      });
+    }
   };
 
   return (

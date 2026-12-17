@@ -14,6 +14,7 @@ function ReleaseNotePreview({
   releaseNote,
   publishedDate,
   onClose,
+  titleId,
 }) {
   const content = getReleaseNoteContent(releaseNote);
   const displayedPublishedDate =
@@ -113,7 +114,7 @@ function ReleaseNotePreview({
             <span aria-hidden="true">🚀</span>
             <span>What&apos;s New</span>
           </div>
-          <h2 className="release-note-title">
+          <h2 id={titleId} className="release-note-title">
             {releaseNote?.Title || "Release Title"}
           </h2>
           <div className="release-note-meta">

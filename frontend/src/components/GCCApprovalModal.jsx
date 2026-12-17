@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Dialog from "@mui/material/Dialog";
 import {
   updateRequest,
   getAuditHistory,
@@ -66,11 +67,28 @@ function GCCApprovalModal({
   };
 
   return (
-    <div className="modal-overlay" role="presentation">
-      <div className="modal-content gcc-modal-content" role="dialog" aria-modal="true" aria-labelledby="gcc-modal-title">
+    <Dialog
+      open
+      onClose={() => {
+        if (!isSaving) onClose();
+      }}
+      aria-labelledby="gcc-modal-title"
+      fullWidth
+      maxWidth="md"
+      slotProps={{
+        paper: { className: "modal-content gcc-modal-content" },
+      }}
+    >
         <div className="modal-header">
           <h2 id="gcc-modal-title">Request Details</h2>
-          <button type="button" onClick={onClose} aria-label="Close">✕</button>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isSaving}
+            aria-label="Close dialog"
+          >
+            ✕
+          </button>
         </div>
 
         <div className="gcc-details-grid">
@@ -190,8 +208,7 @@ function GCCApprovalModal({
     </>
   )}
 </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 

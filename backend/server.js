@@ -16,7 +16,21 @@ const releaseNotesRoutes = require("./routes/releaseNotesRoutes");
 
 const app = express();
 
-app.use(cors());
+const configuredCorsOrigins = (process.env.CORS_ORIGINS || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+const allowedCorsOrigins =
+  configuredCorsOrigins.length > 0
+    ? configuredCorsOrigins
+    : [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+      ];
+
+app.use(cors({ origin: allowedCorsOrigins }));
 app.use(express.json());
 
 app.use("/api/requests", requestRoutes);

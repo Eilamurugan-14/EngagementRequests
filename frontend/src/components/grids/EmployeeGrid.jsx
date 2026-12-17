@@ -1,12 +1,11 @@
 import { useEffect, useRef } from "react";
 import { AgGridReact } from "ag-grid-react";
-import { AllCommunityModule, ModuleRegistry, themeQuartz } from "ag-grid-community";
+import { themeQuartz } from "ag-grid-community";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import "../../styles/RequestTable.css";
 import "../../styles/EmployeeGrid.css";
-
-ModuleRegistry.registerModules([AllCommunityModule]);
+import "./registerGridModules";
 
 const employeeColumnDefs = [
   {
@@ -54,6 +53,7 @@ function EmployeeActionRenderer({ data, context }) {
     <button
       type="button"
       className="icon-btn"
+      tabIndex={0}
       aria-label={`${isApproved ? "View" : "Edit"} ${data.id}`}
       onClick={() => (isApproved ? context.onView(data) : context.onEdit(data))}
     >
@@ -92,7 +92,11 @@ function EmployeeGrid({ requests, searchTerm, onEdit, onView }) {
 
   return (
     <div className="employee-grid-shell">
-      <div className="ag-theme-quartz employee-grid">
+      <div
+        className="ag-theme-quartz employee-grid"
+        role="region"
+        aria-label="Engagement request table"
+      >
         <AgGridReact
           onGridReady={handleGridReady}
           rowData={requests}
@@ -108,7 +112,6 @@ function EmployeeGrid({ requests, searchTerm, onEdit, onView }) {
           paginationPageSize={10}
           paginationPageSizeSelector={[10, 25, 50]}
           domLayout="autoHeight"
-          suppressCellFocus
           animateRows
           rowClass="employee-grid-row"
           overlayNoRowsTemplate="<span>No requests found</span>"

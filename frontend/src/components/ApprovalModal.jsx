@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Dialog from "@mui/material/Dialog";
 import {
   updateRequest,
   getAuditHistory,
@@ -73,11 +74,26 @@ setAuditHistory(history);
   };
 
   return (
-    <div className="modal-overlay" role="presentation">
-      <div className="modal-content approval-modal-content" role="dialog" aria-modal="true" aria-labelledby="approval-modal-title">
+    <Dialog
+      open
+      onClose={() => {
+        if (!isSaving) onClose();
+      }}
+      aria-labelledby="approval-modal-title"
+      fullWidth
+      maxWidth="md"
+      slotProps={{
+        paper: { className: "modal-content approval-modal-content" },
+      }}
+    >
         <div className="modal-header">
           <h2 id="approval-modal-title">Request Details</h2>
-          <button type="button" onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isSaving}
+            aria-label="Close dialog"
+          >
             ✕
           </button>
         </div>
@@ -208,8 +224,7 @@ setAuditHistory(history);
     </>
   )}
 </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 

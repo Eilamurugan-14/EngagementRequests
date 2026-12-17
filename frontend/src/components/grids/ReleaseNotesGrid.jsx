@@ -9,8 +9,6 @@ import UnpublishedIcon
 from "@mui/icons-material/Unpublished";
 
 import {
-  AllCommunityModule,
-  ModuleRegistry,
   themeQuartz,
 } from "ag-grid-community";
 
@@ -20,16 +18,13 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import Tooltip from "@mui/material/Tooltip";
 
 import "../../styles/EmployeeGrid.css";
+import "./registerGridModules";
 import { isDeleteLocked } from "../../utils/releaseNoteRetention";
 import {
   getPublishedDate,
   getReleaseAudience,
   getReleaseType,
 } from "../../utils/releaseNoteUtils";
-
-ModuleRegistry.registerModules([
-  AllCommunityModule,
-]);
 
 const releaseNotesColumnDefs = [
   {
@@ -234,7 +229,11 @@ function ReleaseNotesGrid({
   return (
     <div className="employee-grid-shell">
 
-      <div className="ag-theme-quartz employee-grid">
+      <div
+        className="ag-theme-quartz employee-grid"
+        role="region"
+        aria-label="Release notes table"
+      >
 
         <AgGridReact
           onGridReady={handleGridReady}
@@ -260,7 +259,6 @@ function ReleaseNotesGrid({
             50,
           ]}
           domLayout="autoHeight"
-          suppressCellFocus
           animateRows
           rowClass="employee-grid-row"
           overlayNoRowsTemplate="<span>No release notes found</span>"

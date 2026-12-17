@@ -21,7 +21,12 @@ import Tabs from "@mui/material/Tabs";
 import Tab from "@mui/material/Tab";
 import { useNavigate } from "react-router-dom";
 
-function Header({ onMenuClick, mobileOpen }) {
+function Header({
+  onMenuClick,
+  mobileOpen,
+  menuButtonRef,
+  navigationExpanded,
+}) {
   const navigate = useNavigate();
 
   const [anchorEl, setAnchorEl] =
@@ -149,21 +154,26 @@ useEffect(() => {
     <header className="header">
       <div className="header-left">
         <IconButton
+          ref={menuButtonRef}
           className="header-menu-toggle"
           aria-label={mobileOpen ? "Close navigation" : "Toggle navigation"}
+          aria-controls="main-navigation"
+          aria-expanded={navigationExpanded}
           onClick={onMenuClick}
         >
           {mobileOpen ? <CloseIcon /> : <MenuIcon />}
         </IconButton>
-        <h2 className="logo">xOps</h2>
+        <span className="logo">xOps</span>
       </div>
 
       <div className="header-right">
         <IconButton
-        onClick={
-          openNotifications
-        }
-      >
+          aria-label={`Notifications, ${unreadCount} unread`}
+          aria-haspopup="menu"
+          aria-expanded={Boolean(anchorEl)}
+          aria-controls={anchorEl ? "notifications-menu" : undefined}
+          onClick={openNotifications}
+        >
        <Badge
           badgeContent={
             unreadCount > 99
@@ -186,13 +196,16 @@ useEffect(() => {
         anchorEl={anchorEl}
         open={Boolean(anchorEl)}
         onClose={closeNotifications}
-        PaperProps={{
-          sx: {
-            width: 420,
-            maxHeight: 550,
-            borderRadius: "12px",
-            mt: 1,
-            overflow: "hidden",
+        slotProps={{
+          list: { id: "notifications-menu" },
+          paper: {
+            sx: {
+              width: 420,
+              maxHeight: 550,
+              borderRadius: "12px",
+              mt: 1,
+              overflow: "hidden",
+            },
           },
         }}
       >
@@ -253,6 +266,7 @@ useEffect(() => {
     </div>
 
     <Tabs
+      aria-label="Notification categories"
       value={activeTab}
       onChange={(_, value) =>
         setActiveTab(value)
@@ -456,9 +470,9 @@ useEffect(() => {
 
 </Menu>
 
-        <div className="profile">
+        <span className="profile" aria-hidden="true">
           H
-        </div>
+        </span>
       </div>
 
       <ReleaseNotePreviewDialog

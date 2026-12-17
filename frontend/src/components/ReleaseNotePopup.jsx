@@ -92,12 +92,14 @@ function viewLater() {
       maxWidth="md"
       fullWidth
       className="release-note-popup"
+      aria-labelledby="release-note-popup-title"
     >
       <DialogContent className="release-note-popup-content">
         <ReleaseNotePreview
           releaseNote={releaseNote}
           publishedDate={publishedDate}
           onClose={acknowledgeRelease}
+          titleId="release-note-popup-title"
         />
       </DialogContent>
 

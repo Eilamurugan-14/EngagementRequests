@@ -5,7 +5,6 @@ import GCCApprovalGrid from "../components/grids/GCCApprovalGrid";
 import GCCApprovalModal from "../components/GCCApprovalModal";
 import KPICards from "../components/KPICards";
 import FileDownloadIcon from "@mui/icons-material/FileDownload";
-import { exportGridData, getExportFileName } from "../utils/exportExcel";
 
 const GCC_EXPORT_COLUMNS = [
   "id",
@@ -194,31 +193,43 @@ function GCCApprovalRequests() {
       ),
   };
 
-  const handleExport = () => {
-    exportGridData({
-      api: gridApi,
-      fileName: getExportFileName(
-        "GCC_Approval_Requests"
-      ),
-      sheetName:
-        activeTab === "requests"
-          ? "Requests"
-          : "Event History",
-      columnKeys: GCC_EXPORT_COLUMNS,
-      headerNames: GCC_EXPORT_HEADERS,
-      onSuccess: () =>
-        setToast({
-          type: "success",
-          message:
-            "Excel exported successfully",
-        }),
-      onError: () =>
-        setToast({
-          type: "error",
-          message:
-            "Failed to export Excel",
-        }),
-    });
+  const handleExport = async () => {
+    try {
+      const { exportGridData, getExportFileName } = await import(
+        "../utils/exportExcel"
+      );
+
+      exportGridData({
+        api: gridApi,
+        fileName: getExportFileName(
+          "GCC_Approval_Requests"
+        ),
+        sheetName:
+          activeTab === "requests"
+            ? "Requests"
+            : "Event History",
+        columnKeys: GCC_EXPORT_COLUMNS,
+        headerNames: GCC_EXPORT_HEADERS,
+        onSuccess: () =>
+          setToast({
+            type: "success",
+            message:
+              "Excel exported successfully",
+          }),
+        onError: () =>
+          setToast({
+            type: "error",
+            message:
+              "Failed to export Excel",
+          }),
+      });
+    } catch (error) {
+      console.error("Failed to load Excel export:", error);
+      setToast({
+        type: "error",
+        message: "Failed to export Excel",
+      });
+    }
   };
 
   return (

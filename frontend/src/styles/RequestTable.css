@@ -81,13 +81,19 @@
   transform: scale(1.1);
 }
 
+.icon-btn:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid #005f7a;
+  outline-offset: 2px;
+}
+
 .edit-icon {
-  color: #0891b2;
+  color: #007da3;
   font-size: 22px !important;
 }
 
 .view-icon {
-  color: #0891b2;
+  color: #007da3;
   font-size: 22px !important;
 }
 

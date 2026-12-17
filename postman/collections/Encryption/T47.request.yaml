@@ -1,0 +1,28 @@
+$kind: http-request
+description: ""
+url: "{{base_url}}/api/waterlog"
+method: POST
+headers:
+  Cookie: refreshToken=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjoiVTJGc2RHVmtYMTgxMXJkVGNMSGJmamNRbDZQUXVUY2h3dnlhTGt5d0JJbU5LY24reXFwbk5UMHpzcTFBZUw5ZkJudWxDQUluR09GUlYwL3RydVBpYUVoMktRRWNha1JKN3Z6aVJGdW1Rbjk5c2FWY2FzcCtvTnZTa0U1VksxcllKdW94WklJOFNIY05uUDRpTlF0czdBcDE3c2VKWjhMWU1TdHJMMjErSi9Tbno3MG9LRkx3UGR0UFhXRWFWeUxIM0NnQ1RCd1kwTmVXZ2JzYng4OTVFRXBVcmZSRGJXRFZzdDZqcis4N2hMVEZqR1JSWVM0MGpsRTRVRmZYKzU3TitDdEg4VnkzYnB4c0J4c2o4cnR5Vlo2Myt2WmpyV2ZHWFljaEN5OEE0TldxanVDZ2xIZ1IvUkczRDhzM0Zic1RkSC9PdG93SmxaZmZwajVGN3NkMndWdXBzSElnQ0NEY2hhV21hOTBuem5yNmxCMzFiWmhFSSs5OWRWYXdxS3hmaURZd0tPVFVoQTl3K2Jad0ExcCtDUXpBZVpHUXBrSUI3b2Y1dklZaW1IQVd1OE5NbDh0Q1lwUTBQU1pvcmVjMm9kQ2lEajdTV0lyWnl4aEhWdm42SW9tWTEwN3czQ3h0NmhlQncxK0FZTzZPOW5KeXo5b1FaeUgrZ2lBR29rTjFqaTVjWWpQOU5FQi95ZWNTMEpyNGFYd2FxV3VubTl5cEltalpTcmgrZmlEOUJiQmZPOVlSTk5ybzJxU1MyWlc4Z2hXUlFsN2JWb2NoU2RZeHovWFhuVlZMZ3d1NldNY1QwbHc2VVNETElFblRsMExVNGNmTS9CRnAvVnRScTEwUnVSOHhESUMrVHNNTGw0akIyVTJlUTBYZ0NRQUFNK0dTRnZUUVp4ZVZUNzF4RWt5WXh2RDRwYS8wUDc2RHZxdW1mQmJsQjBJWk5aTkc3RFVFeXFtYjFBPT0iLCJpYXQiOjE3OTcyNDEzMjIsImV4cCI6MTc5NzMyNzcyMn0.osIOqIOuVEDtuDuNiIuO3fguGf9R1MM9sSQnk-9w3IA
+body:
+  type: json
+  content: "{\r
+
+    \  \"toolversion\": \"1.0.0.0\",\r
+
+    \  \"toolName\": \"xops\",\r
+
+    \  \"featureName\": \"project\",\r
+
+    \  \"featSubID\": \"create_project\",\r
+
+    \  \"logtype\": 0,\r
+
+    \  \"optionalMessage\": \"triggered from Add Project submit event\",\r
+
+    \  \"count\": 0,\r
+
+    \  \"isUAT\": true\r
+
+    }"
+order: 1000
