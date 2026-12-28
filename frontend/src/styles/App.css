@@ -31,6 +31,48 @@
   outline-offset: 3px;
 }
 
+.not-found-page {
+  display: flex;
+  min-height: calc(100vh - 60px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  text-align: center;
+}
+
+.not-found-code {
+  margin-bottom: 8px;
+  color: #005f7a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.not-found-page h1 {
+  margin-bottom: 8px;
+  color: #111827;
+  font-size: 28px;
+}
+
+.not-found-page > p:not(.not-found-code) {
+  color: #4b5563;
+}
+
+.not-found-link {
+  margin-top: 20px;
+  padding: 10px 16px;
+  border-radius: 4px;
+  background: #005f7a;
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.not-found-link:focus-visible {
+  outline: 2px solid #005f7a;
+  outline-offset: 3px;
+}
+
 .sidebar-backdrop {
   display: none;
 }

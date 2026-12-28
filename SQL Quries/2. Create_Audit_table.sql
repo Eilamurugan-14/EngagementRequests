@@ -14,7 +14,13 @@ BEGIN
 
         ActionBy NVARCHAR(100) NOT NULL,
 
-        ActionDate DATETIME NOT NULL
+        ActionDate DATETIME NOT NULL,
+
+        ChangeType NVARCHAR(50) NOT NULL
+            CONSTRAINT DF_RequestAudit_ChangeType
+            DEFAULT 'Status',
+
+        ChangesJson NVARCHAR(MAX) NULL
     );
 END;
 GO

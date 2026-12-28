@@ -85,6 +85,10 @@ function hasQuarter(requestQuarter, selectedQuarter) {
 
 function ApprovalRequests() {
   const [requests, setRequests] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [isPostActionRefreshError, setIsPostActionRefreshError] =
+    useState(false);
   const [activeTab, setActiveTab] = useState("requests");
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [userType, setUserType] = useState("Manager");
@@ -92,15 +96,31 @@ function ApprovalRequests() {
   const [toast, setToast] = useState(null);
   const [filters, setFilters] = useState(initialFilters);
 
-  const loadRequests = async () => {
+  const loadRequests = async ({ afterAction = false } = {}) => {
+    setIsLoading(true);
+    setLoadError("");
+
     try {
       const data = await getRequests();
+
+      if (!Array.isArray(data)) {
+        throw new Error("Approval requests response is invalid.");
+      }
+
       setRequests(data);
+      setIsPostActionRefreshError(false);
     } catch (error) {
       console.error(
         "Error fetching approval requests:",
         error
       );
+      setIsPostActionRefreshError(afterAction);
+      setLoadError(afterAction
+        ? "Approval saved, but the latest requests couldn't be loaded. Retry to refresh."
+        : "Couldn't load approval requests. Check your connection and try again."
+      );
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -214,12 +234,12 @@ function ApprovalRequests() {
   };
 
   return (
-    <main className="approval-page-container">
+    <div className="approval-page-container">
       <div className="approval-page-header">
         <div className="approval-page-heading">
-          <h2 className="page-title">
+          <h1 className="page-title">
             Approval Requests
-          </h2>
+          </h1>
 
           <p className="page-subtitle">
             View and approve your engagement requests
@@ -296,7 +316,7 @@ function ApprovalRequests() {
             type="button"
             className="export-btn"
             onClick={handleExport}
-            disabled={!gridApi}
+            disabled={!gridApi || isLoading || Boolean(loadError)}
           >
             <FileDownloadIcon />
             Export Excel
@@ -306,110 +326,151 @@ function ApprovalRequests() {
 
       <div className="approval-grid-container">
         <div className="approval-filter-row">
-          <input
-            type="search"
-            className="approval-search"
-            placeholder="Search Requests"
-            value={filters.search}
-            onChange={(event) =>
-              updateFilter(
-                "search",
-                event.target.value
-              )
-            }
-          />
+          <label className="approval-filter-control approval-filter-control-search">
+            <span>Search requests</span>
+            <input
+              type="search"
+              className="approval-search"
+              placeholder="Search Requests"
+              value={filters.search}
+              onChange={(event) =>
+                updateFilter(
+                  "search",
+                  event.target.value
+                )
+              }
+            />
+          </label>
 
-          <select
-            value={filters.year}
-            onChange={(event) =>
-              updateFilter(
-                "year",
-                event.target.value
-              )
-            }
-            className="approval-filter-select"
-          >
-            {YEARS.map((option) => (
-              <option
-                key={option}
-                value={option}
-              >
-                {option}
-              </option>
-            ))}
-          </select>
+          <label className="approval-filter-control">
+            <span>Year</span>
+            <select
+              value={filters.year}
+              onChange={(event) =>
+                updateFilter(
+                  "year",
+                  event.target.value
+                )
+              }
+              className="approval-filter-select"
+            >
+              {YEARS.map((option) => (
+                <option
+                  key={option}
+                  value={option}
+                >
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
 
-          <select
-            value={filters.quarter}
-            onChange={(event) =>
-              updateFilter(
-                "quarter",
-                event.target.value
-              )
-            }
-            className="approval-filter-select"
-          >
-            {QUARTERS.map((option) => (
-              <option
-                key={option}
-                value={option}
-              >
-                {option}
-              </option>
-            ))}
-          </select>
+          <label className="approval-filter-control">
+            <span>Quarter</span>
+            <select
+              value={filters.quarter}
+              onChange={(event) =>
+                updateFilter(
+                  "quarter",
+                  event.target.value
+                )
+              }
+              className="approval-filter-select"
+            >
+              {QUARTERS.map((option) => (
+                <option
+                  key={option}
+                  value={option}
+                >
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
 
-          <select
-            value={filters.department}
-            onChange={(event) =>
-              updateFilter(
-                "department",
-                event.target.value
-              )
-            }
-            className="approval-filter-select"
-          >
-            {DEPARTMENTS.map((option) => (
-              <option
-                key={option}
-                value={option}
-              >
-                {option}
-              </option>
-            ))}
-          </select>
+          <label className="approval-filter-control">
+            <span>Department</span>
+            <select
+              value={filters.department}
+              onChange={(event) =>
+                updateFilter(
+                  "department",
+                  event.target.value
+                )
+              }
+              className="approval-filter-select"
+            >
+              {DEPARTMENTS.map((option) => (
+                <option
+                  key={option}
+                  value={option}
+                >
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
 
-          <select
-            value={filters.status}
-            onChange={(event) =>
-              updateFilter(
-                "status",
-                event.target.value
-              )
-            }
-            className="approval-filter-select"
-          >
-            {STATUS_OPTIONS.map((option) => (
-              <option
-                key={option}
-                value={option}
-              >
-                {option}
-              </option>
-            ))}
-          </select>
+          <label className="approval-filter-control">
+            <span>Status</span>
+            <select
+              value={filters.status}
+              onChange={(event) =>
+                updateFilter(
+                  "status",
+                  event.target.value
+                )
+              }
+              className="approval-filter-select"
+            >
+              {STATUS_OPTIONS.map((option) => (
+                <option
+                  key={option}
+                  value={option}
+                >
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
-        <ManagerApprovalGrid
-          requests={visibleRequests}
-          showActions={
-            activeTab === "requests"
-          }
-          onView={setSelectedRequest}
-          onGridReady={({ api }) =>
-            setGridApi(api)
-          }
-        />
+        <div
+          aria-busy={isLoading}
+          aria-live="polite"
+        >
+          {isLoading ? (
+            <div className="approval-request-state" role="status">
+              Loading approval requests...
+            </div>
+          ) : loadError ? (
+            <div className="approval-request-state approval-request-state-error" role="alert">
+              <p>{loadError}</p>
+              <button
+                type="button"
+                className="approval-retry-btn"
+                onClick={() =>
+                  loadRequests({
+                    afterAction: isPostActionRefreshError,
+                  })
+                }
+              >
+                Retry
+              </button>
+            </div>
+          ) : (
+            <ManagerApprovalGrid
+              requests={visibleRequests}
+              showActions={
+                activeTab === "requests"
+              }
+              onView={setSelectedRequest}
+              onGridReady={({ api }) =>
+                setGridApi(api)
+              }
+            />
+          )}
+        </div>
       </div>
 
     <ApprovalModal
@@ -442,7 +503,7 @@ function ApprovalRequests() {
           </button>
         </div>
       )}
-    </main>
+    </div>
   );
 }
 

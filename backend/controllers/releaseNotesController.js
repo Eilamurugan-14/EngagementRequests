@@ -196,12 +196,26 @@ async function togglePublish(req, res) {
     );
     let content = [];
 
-    try {
-      content = note?.ContentJson
-        ? JSON.parse(note.ContentJson)
-        : [];
-    } catch {
-      content = [];
+    if (note?.ContentJson) {
+      try {
+        content = JSON.parse(note.ContentJson);
+      } catch (error) {
+        console.error(
+          "Unable to parse release note content before publishing:",
+          error
+        );
+        return res.status(409).json({
+          message:
+            "Release note content is invalid and cannot be published. Repair the content and try again.",
+        });
+      }
+
+      if (!Array.isArray(content)) {
+        return res.status(409).json({
+          message:
+            "Release note content is invalid and cannot be published. Repair the content and try again.",
+        });
+      }
     }
 
     if (Number(note.IsPublished) === 0) {

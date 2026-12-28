@@ -35,6 +35,12 @@ function Header({
   const [unreadCount, setUnreadCount] =
   useState(0);
 
+  const [notificationsLoading, setNotificationsLoading] =
+    useState(true);
+
+  const [notificationsError, setNotificationsError] =
+    useState("");
+
   const [
   releaseNotes,
   setReleaseNotes
@@ -101,33 +107,35 @@ function markReleaseAsRead(
 }
 
 async function loadNotifications() {
-  try {
+  setNotificationsLoading(true);
+  setNotificationsError("");
 
+  try {
     const notes =
       await getPublishedReleaseNotes();
 
+    if (!Array.isArray(notes)) {
+      throw new Error("Published release notes response is invalid.");
+    }
+
     setReleaseNotes(notes);
 
-   const unreadNotes =
-  notes.filter(note => {
-
-    const isRead =
-      localStorage.getItem(
+    const unreadNotes = notes.filter((note) => {
+      const isRead = localStorage.getItem(
         `read_release_note_${note.ReleaseNoteId}`
       );
 
-    return !isRead;
-
-  });
+      return !isRead;
+    });
 
     setUnreadCount(
       unreadNotes.length
     );
-
   } catch (error) {
-
-    console.error(error);
-
+    console.error("Error fetching release note notifications:", error);
+    setNotificationsError("Couldn't load release notes.");
+  } finally {
+    setNotificationsLoading(false);
   }
 }
 
@@ -197,11 +205,19 @@ useEffect(() => {
         open={Boolean(anchorEl)}
         onClose={closeNotifications}
         slotProps={{
-          list: { id: "notifications-menu" },
+          list: {
+            id: "notifications-menu",
+            sx: {
+              minWidth: 0,
+              overflowX: "hidden",
+            },
+          },
           paper: {
             sx: {
               width: 420,
+              maxWidth: "calc(100vw - 24px)",
               maxHeight: 550,
+              boxSizing: "border-box",
               borderRadius: "12px",
               mt: 1,
               overflow: "hidden",
@@ -296,19 +312,39 @@ useEffect(() => {
     </Tabs>
 
 {activeTab === "release-notes" && (
-   releaseNotes.length === 0 ? (
-
-  <MenuItem>
-    No Release Notes
-  </MenuItem>
-
-) : (
+  notificationsLoading ? (
+    <MenuItem disabled>
+      <span role="status">Loading release notes...</span>
+    </MenuItem>
+  ) : notificationsError ? (
+    <MenuItem
+      component="button"
+      onClick={loadNotifications}
+      sx={{
+        display: "flex",
+        justifyContent: "space-between",
+        gap: 2,
+        whiteSpace: "normal",
+      }}
+    >
+      <span role="alert">{notificationsError}</span>
+      <strong>Retry</strong>
+    </MenuItem>
+  ) : releaseNotes.length === 0 ? (
+    <MenuItem disabled>
+      No Release Notes
+    </MenuItem>
+  ) : (
 
   <div
     id="release-history-list"
     style={{
+      width: "100%",
+      minWidth: 0,
+      boxSizing: "border-box",
       maxHeight: 330,
       overflowY: "auto",
+      overflowX: "hidden",
     }}
   >
   {visibleReleaseNotes.map(note => (
@@ -324,6 +360,11 @@ useEffect(() => {
       }
 
       sx={{
+        width: "100%",
+        minWidth: 0,
+        boxSizing: "border-box",
+        whiteSpace: "normal",
+        overflowWrap: "anywhere",
         borderLeft:
           localStorage.getItem(
             `read_release_note_${note.ReleaseNoteId}`
@@ -355,6 +396,7 @@ useEffect(() => {
         display: "flex",
         flexDirection: "column",
         width: "100%",
+        minWidth: 0,
         gap: "4px",
       }}
     >
@@ -364,6 +406,8 @@ useEffect(() => {
           display: "flex",
           alignItems: "center",
           gap: "8px",
+          width: "100%",
+          minWidth: 0,
         }}
       >
 
@@ -371,14 +415,19 @@ useEffect(() => {
           sx={{
             color: "#007DA3",
             fontSize: 18,
+            flexShrink: 0,
           }}
         />
 
         <div
           style={{
+            flex: 1,
+            minWidth: 0,
             fontWeight: 600,
             color: "#111827",
             fontSize: "15px",
+            whiteSpace: "normal",
+            overflowWrap: "anywhere",
           }}
         >
           {note.Title}
@@ -390,6 +439,7 @@ useEffect(() => {
         style={{
           display: "flex",
           alignItems: "center",
+          flexWrap: "wrap",
           gap: "8px",
           color: "#007DA3",
           fontSize: "12px",
@@ -415,6 +465,7 @@ useEffect(() => {
           fontSize: "12px",
           lineHeight: 1.5,
           marginTop: "2px",
+          overflowWrap: "anywhere",
         }}
       >
         {note.Summary?.length > 70

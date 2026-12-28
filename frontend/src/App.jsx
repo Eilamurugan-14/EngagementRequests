@@ -3,6 +3,7 @@ import Header from "./components/Header";
 import Sidebar from "./components/Sidebar";
 import {
   BrowserRouter,
+  Link,
   Route,
   Routes,
   useLocation,
@@ -55,6 +56,22 @@ class RouteLoadErrorBoundary extends Component {
 
     return this.props.children;
   }
+}
+
+function NotFoundPage() {
+  return (
+    <section
+      className="not-found-page"
+      aria-labelledby="not-found-title"
+    >
+      <p className="not-found-code">404</p>
+      <h1 id="not-found-title">Page not found</h1>
+      <p>We couldn&apos;t find the page you&apos;re looking for.</p>
+      <Link className="not-found-link" to="/requests">
+        Return to My Requests
+      </Link>
+    </section>
+  );
 }
 
 function AppLayout() {
@@ -184,6 +201,7 @@ function AppLayout() {
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/release-notes" element={<ReleaseNotesCenter />} />
                 <Route path="/release-notes/admin" element={<ReleaseNotesAdmin />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
           </RouteLoadErrorBoundary>

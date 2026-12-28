@@ -17,6 +17,13 @@ export const getRequests = async () => {
   return response.data;
 };
 
+export const getRequestById = async (id) => {
+  const response = await axios.get(
+    `${API_URL}/${encodeURIComponent(id)}`
+  );
+  return response.data;
+};
+
 // Create request
 export const createRequest = async (requestData) => {
   const response = await axios.post(API_URL, requestData);

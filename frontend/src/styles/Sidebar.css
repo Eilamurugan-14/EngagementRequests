@@ -35,6 +35,10 @@
   border-top: 1px solid #e5e7eb;
 }
 
+.sidebar-group-admin .menu-item-label {
+  font-size: 14px;
+}
+
 .sidebar-nav a {
   display: flex;
   align-items: center;

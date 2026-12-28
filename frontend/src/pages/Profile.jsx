@@ -381,7 +381,7 @@ function formatDate(date) {
 }
 
   return (
-    <main className="profile-page">
+    <div className="profile-page">
       <h1 className="profile-title">
         My Profile
       </h1>
@@ -1018,7 +1018,7 @@ function formatDate(date) {
 
         </div>
       </ProfileSection>
-    </main>
+    </div>
   );
 }
 

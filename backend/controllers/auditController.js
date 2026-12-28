@@ -13,7 +13,9 @@ async function getAuditHistory(req, res) {
             NewStatus,
             CAST(Comments AS NVARCHAR(500)) AS Comments,
             ActionBy,
-            ActionDate
+            ActionDate,
+            ChangeType,
+            ChangesJson
         FROM RequestAudit
         WHERE RequestId = ?
         ORDER BY ActionDate DESC, AuditId DESC

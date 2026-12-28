@@ -48,6 +48,7 @@ http://localhost:5000
 |---|---|---|---|
 | System | GET | `/` | Return the backend running message. |
 | Engagement Requests | GET | `/api/requests` | List requests that are not soft-deleted. |
+| Engagement Requests | GET | `/api/requests/:id` | Fetch one non-deleted request by ID. |
 | Engagement Requests | POST | `/api/requests` | Create a request with a generated ENG ID. |
 | Engagement Requests / Approvals | PUT | `/api/requests/:id` | Edit request fields or change workflow status/comments. |
 | Engagement Requests | DELETE | `/api/requests/:id` | Soft-delete a request. |
@@ -59,8 +60,6 @@ http://localhost:5000
 | Skills Matrix | PUT | `/api/profile/skills/:id` | Update an assignment's proficiency. |
 | Skills Matrix | DELETE | `/api/profile/skills/:id` | Delete an employee skill assignment. |
 | Skills Catalogue | GET | `/api/skills` | List active skill catalogue entries. |
-
-There is no implemented `GET /api/requests/:id` endpoint. Request detail views use the selected object from `GET /api/requests`.
 
 ## System API
 
@@ -147,6 +146,33 @@ Accept: application/json
 { "message": "Unable to fetch requests" }
 ```
 
+### Get Request by ID
+
+- **Purpose:** Return the latest mapped request values for one non-deleted request.
+- **Method:** `GET`
+- **Route:** `/api/requests/:id`
+- **Headers:** `Accept: application/json`
+- **Path parameter:** `id` is the request ID (for example `ENG-001`).
+- **Database:** `Requests`
+
+**Postman request:** `GET http://localhost:5000/api/requests/ENG-001`
+
+**Success `200 OK`:** One mapped request object with the same shape as an item from `GET /api/requests`.
+
+**Not found `404 Not Found`:**
+
+```json
+{ "message": "Request not found" }
+```
+
+The endpoint also returns 404 for soft-deleted requests.
+
+**Error `500 Internal Server Error`:**
+
+```json
+{ "message": "Unable to fetch request" }
+```
+
 ### Create Request
 
 - **Purpose:** Validate and insert a request, assign its ID from `RequestIdSequence`, and initialize status to `Pending Manager`.
@@ -209,7 +235,7 @@ Accept: application/json
 - **Headers:** `Content-Type: application/json`, `Accept: application/json`
 - **Path parameter:** `id` is the request ID (for example `ENG-001`).
 - **Query parameters:** None
-- **Database:** `Requests`; `RequestAudit` when the status changes.
+- **Database:** `Requests`; `RequestAudit` when the status or stored request fields change.
 
 #### Edit request fields
 
@@ -245,7 +271,7 @@ For direct manager approval or rejection, set `status` to `Approved` or `Rejecte
 }
 ```
 
-The backend writes a current date when the corresponding comment field is supplied and no action date is supplied. Status changes call the audit logger. The actor label is inferred from the *previous status*, not an authenticated identity.
+The backend writes a current date when the corresponding comment field is supplied and no action date is supplied. Any changed request fields, including comments, are recorded with their previous and new values. The request update and its audit row are written in one database transaction; if either write fails, both are rolled back. Status-change actors are inferred from the previous status; non-status edits use the generic label `User` because this API has no authenticated identity.
 
 **Success `200 OK`:** Updated mapped request object (same shape as GET).
 
@@ -337,7 +363,7 @@ GET /api/audit/ENG-001
 
 ### Get Request Audit History
 
-- **Purpose:** Return status-change history for the requested ID, ordered by `ActionDate DESC, AuditId DESC`.
+- **Purpose:** Return status transitions and request-field changes for the requested ID, ordered by `ActionDate DESC, AuditId DESC`.
 - **Method:** `GET`
 - **Route:** `/api/audit/:id`
 - **Headers:** `Accept: application/json`
@@ -357,12 +383,14 @@ GET /api/audit/ENG-001
     "NewStatus": "Pending GCC Leader",
     "Comments": "Please review the proposal.",
     "ActionBy": "Manager",
-    "ActionDate": "2026-10-08T08:30:00.000Z"
+    "ActionDate": "2026-10-08T08:30:00.000Z",
+    "ChangeType": "Status",
+    "ChangesJson": "[{\"field\":\"Manager Comments\",\"oldValue\":\"\",\"newValue\":\"Please review the proposal.\"}]"
   }
 ]
 ```
 
-No matching rows returns an empty array. The handler does not return 404 for an unknown request ID.
+`ChangeType` is `Status` for a status transition or `Request Update` for a same-status edit. `ChangesJson` contains an array of changed field labels and old/new values; it is `null` when the status changed without any other stored-field changes. Existing audit rows remain status events with no field-change details. No matching rows returns an empty array. The handler does not return 404 for an unknown request ID.
 
 **Error `500 Internal Server Error`:**
 
@@ -574,9 +602,12 @@ Accept: application/json
 ```text
 GET /api/requests
   ├─ Employee form → POST /api/requests
-  └─ Employee list/edit/detail uses selected list row
+  └─ Employee list/edit uses selected list row
        ├─ edit → PUT /api/requests/:id
        └─ soft delete → DELETE /api/requests/:id
+
+GET /api/requests/:id
+  └─ Manager/GCC detail dialog loads the latest request before display/action
 ```
 
 ### Manager / GCC Approvals
@@ -665,10 +696,11 @@ The connection string uses Windows `Trusted_Connection=Yes`; deployment must pro
 
 ### Database Prerequisites
 
-- Apply reviewed SQL migrations from `SQL Quries/` in a staging environment first.
-- `Requests`, `RequestIdSequence`, `RequestAudit`, and `IsDeleted` are required by runtime code.
-- Keep the controller schema and SQL DDL aligned. The fallback `initializeDatabase()` schema is not equivalent to the canonical Requests script.
-- Align the request ID sequence above existing IDs when migrating data.
+- On an empty database, backend startup creates the canonical `Requests` table (including `IsDeleted`), the request ID sequence, and the current `RequestAudit` table. If a sequence must be created for a populated canonical table, it starts above the highest numeric `ENG-` ID.
+- Startup validates existing request and audit tables and aborts with a migration message if required columns are missing; it does not rewrite or drop existing tables or request data. It safely adds missing `ChangeType` and `ChangesJson` columns to an existing audit table, preserving existing rows and defaulting prior entries to `Status`.
+- Apply reviewed SQL scripts in `SQL Quries/` for manual/staged setup. Apply `4. Soft_Delete.sql` to an existing database if `IsDeleted` is missing.
+- Keep the controller schema and SQL DDL aligned. Review additional constraints and indexes in the remaining SQL scripts before deploying.
+- If `RequestIdSequence` already exists, startup verifies that its current/initial value will not collide with existing numeric `ENG-` IDs. Align a stale sequence explicitly before restarting.
 
 ### Future Modules
 

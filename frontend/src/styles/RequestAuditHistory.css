@@ -1,0 +1,62 @@
+.audit-history-section {
+  border-top: 1px solid #e5e7eb;
+  margin-top: 18px;
+  padding-top: 14px;
+}
+
+.audit-history-section h3 {
+  color: #1f2937;
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.audit-history-item {
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  margin-bottom: 10px;
+  padding: 10px;
+}
+
+.audit-history-item > * + * {
+  margin-top: 6px;
+}
+
+.audit-history-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.audit-history-heading span {
+  color: #4b5563;
+}
+
+.audit-status-change,
+.audit-history-comment {
+  margin-bottom: 0;
+}
+
+.audit-change-list {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+
+.audit-change {
+  display: grid;
+  gap: 2px;
+}
+
+.audit-change dt {
+  font-weight: 600;
+}
+
+.audit-change dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.audit-history-error {
+  color: #b42318;
+}

@@ -6,8 +6,10 @@ async function logAudit({
   newStatus,
   comments,
   actionBy,
-}) {
-  await run(
+  changeType = "Status",
+  changes = [],
+}, execute = run) {
+  await execute(
     `
     INSERT INTO RequestAudit
     (
@@ -16,11 +18,13 @@ async function logAudit({
       NewStatus,
       Comments,
       ActionBy,
-      ActionDate
+      ActionDate,
+      ChangeType,
+      ChangesJson
     )
     VALUES
     (
-      ?, ?, ?, ?, ?, ?
+      ?, ?, ?, ?, ?, ?, ?, ?
     )
     `,
     [
@@ -30,8 +34,10 @@ async function logAudit({
       comments || "",
       actionBy,
       new Date().toLocaleString("sv-SE", {
-  timeZone: "Asia/Kolkata",
-}),
+        timeZone: "Asia/Kolkata",
+      }),
+      changeType,
+      changes.length ? JSON.stringify(changes) : null,
     ]
   );
 }

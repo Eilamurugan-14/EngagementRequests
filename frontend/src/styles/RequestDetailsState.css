@@ -1,0 +1,26 @@
+.request-details-loading,
+.request-details-error {
+  padding: 18px 0;
+}
+
+.request-details-error {
+  color: #b42318;
+}
+
+.request-details-error p {
+  margin: 0 0 10px;
+}
+
+.request-details-error button {
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+  padding: 6px 12px;
+}
+
+.request-details-error button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

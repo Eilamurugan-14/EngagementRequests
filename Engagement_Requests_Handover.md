@@ -5,7 +5,7 @@
 **Backend:** Express / Node.js / ODBC  
 **Database:** SQL Server; SQL scripts target `EmployeeEngagementRequests`
 
-> **Integration blockers:** The backend currently has no authentication/role authorization, and the auto-created `Requests` table in `database.js` does not match the canonical SQL schema/controller. Do not expose this feature in production until both are resolved. Details are in [Known Limitations](#known-limitations-and-release-blockers).
+> **Integration blocker:** The backend currently has no authentication/role authorization. Do not expose this feature in production until access controls are implemented. Details are in [Known Limitations](#known-limitations-and-release-blockers).
 
 ## Feature Overview
 
@@ -66,7 +66,7 @@ The client loads request lists with `GET /api/requests`; details are opened from
 |---|---|---|---|
 | `Requests` | Engagement request and current workflow state. | `Id` (`NVARCHAR(20)`) | EmployeeName, Department, Category, EventTitle, EventDate, Venue, Headcount, Budget, Description, Quarter, Status, ManagerComments, GCCLeaderComments, CreatedDate, ManagerActionDate, GCCLeaderActionDate, IsDeleted. |
 | `RequestIdSequence` | Generates numeric request IDs. | SQL Server sequence | Backend formats each value as `ENG-` plus a minimum three-digit number. |
-| `RequestAudit` | Records status transitions and comments. | `AuditId` (`INT IDENTITY`) | RequestId, OldStatus, NewStatus, Comments, ActionBy, ActionDate. An index exists on RequestId; the supplied DDL does not define an FK to Requests. |
+| `RequestAudit` | Records status transitions and request field changes. | `AuditId` (`INT IDENTITY`) | RequestId, OldStatus, NewStatus, Comments, ActionBy, ActionDate, ChangeType, ChangesJson. An index exists on RequestId; the supplied DDL does not define an FK to Requests. |
 
 `Requests.Id` is the main request key. `RequestAudit.RequestId` is a logical reference; add a foreign key if the target retention/deletion policy permits. No other reference tables are required for the current form: department, category, quarter, and status choices are currently frontend/server constants.
 
@@ -97,10 +97,11 @@ Run against a backed-up staging database first. The scripts assume `EmployeeEnga
 | 4 | `SQL Quries/3. Create_Constraints_Column.sql` | Adds check constraints to Requests. |
 | 5 | `SQL Quries/4. Soft_Delete.sql` | Adds/backfills IsDeleted. |
 | 6 | `SQL Quries/5. Indexing.sql` | Adds list/audit indexes; run after the tables exist. |
+| 7 | `SQL Quries/6. Extend_RequestAudit_ForRequestChanges.sql` | Adds change-detail columns to an existing RequestAudit table; startup also applies this additive upgrade when needed. |
 
-No request rows are required to deploy. Use representative test requests only in nonproduction. Before applying on a database with existing ENG IDs, ensure `RequestIdSequence` will not generate an ID already present in `Requests`.
+No request rows are required to deploy. Use representative test requests only in nonproduction. On an empty database, backend startup creates the canonical request/audit tables and the request sequence. If it creates the sequence for an already-populated canonical Requests table, it starts after the largest numeric ENG ID.
 
-**Critical schema note:** `backend/config/database.js` has a fallback `CREATE TABLE Requests` with columns such as `employee`, `event`, and `status`, and no `IsDeleted`. The controller and canonical SQL script expect `EmployeeName`, `EventTitle`, `Status`, `IsDeleted`, and other canonical columns. On a clean database, the fallback table can be created first and then request APIs fail. Use reviewed SQL migrations as the source of truth; update or remove the fallback initializer before integrating into a fresh database.
+**Schema safety:** `backend/config/database.js` creates the canonical schema only when the relevant tables are absent, adds missing `ChangeType` and `ChangesJson` columns to an existing audit table without removing or rewriting its rows, and validates other required columns on existing tables. It does not rewrite or drop existing request data. Startup stops with a migration-specific error for an older/mismatched request table; review and apply the appropriate SQL scripts or perform an explicit data migration rather than relying on automatic conversion. Apply script `4. Soft_Delete.sql` if an existing database does not have `IsDeleted`.
 
 ## API Documentation
 
@@ -321,7 +322,7 @@ The current `userType` drop-downs are presentation controls. They do not establi
 
 ### Shared Files
 
-- `backend/config/database.js`: SQL Server ODBC and query helper; shared, and its fresh-install fallback schema must be reconciled.
+- `backend/config/database.js`: SQL Server ODBC/query helpers and safe bootstrap/validation of request and audit tables.
 - `backend/server.js`: route mounting and middleware; merge routes rather than replacing the server.
 - `frontend/src/App.jsx`: route registration and application shell.
 - `frontend/src/styles/App.css`: shared layout styling.
@@ -338,15 +339,15 @@ The current `userType` drop-downs are presentation controls. They do not establi
 ## Integration Guide
 
 1. **Inventory the destination app.** Confirm route ownership, auth/identity provider, database name, and whether the app already has equivalent request/audit tables.
-2. **Back up and migrate SQL.** Apply the six request scripts in the order above on staging. Review table/column definitions first; do not rely on the Node initializer for a clean database.
-3. **Synchronize sequence state.** If Requests already has IDs, ensure `RequestIdSequence` starts above the largest existing ENG number to avoid primary-key collisions.
+2. **Back up and review SQL.** For an existing database, apply the required request/audit migrations on staging and resolve any schema mismatch explicitly. For an empty database, startup bootstraps the canonical request/audit schema.
+3. **Verify sequence state.** Startup creates a missing sequence above existing ENG IDs and stops if an existing sequence is behind the request table.
 4. **Configure SQL Server access.** Set backend environment values (`DB_DRIVER`, `DB_SERVER`, `DB_DATABASE`, `DB_TRUST_CERT`) in the target secret/config system. Do not commit secrets.
 5. **Merge backend logic.** Merge request/audit controllers, routes, validators, status validator, and audit logger. Keep existing app middleware and route mounts.
 6. **Add authorization before exposure.** Derive employee and role from authenticated identity; enforce ownership and role checks in every read/write action. Do not trust the UI role dropdown or employee name from request body.
 7. **Merge frontend pages/components.** Add the three pages, form/detail modals, AG Grid components, KPI cards, validation, export utility, and styles. Register the routes in the existing React Router tree.
 8. **Configure API endpoints.** Replace hard-coded localhost URLs in `services/api.js` with environment-configured base URLs and verify CORS.
 9. **Resolve Excel export licensing.** Verify AG Grid Enterprise license and allowed deployment usage before enabling export in production.
-10. **Fix and test blockers.** At minimum add the EmployeeId predicate to the skills query (if Skills is also merged), fix Requests fallback schema, enforce server authorization, and make audit/status updates transactional.
+10. **Fix and test blockers.** At minimum add the EmployeeId predicate to the skills query (if Skills is also merged), enforce server authorization, and keep request/audit updates transactional.
 11. **Run QA and smoke tests.** Follow the checklist below in staging, including each workflow path and existing dashboard pages.
 12. **Deploy in coordinated order.** Database migrations first, then backend, then frontend; monitor API and SQL logs after rollout.
 
@@ -410,26 +411,26 @@ Each status transition is intended to append a RequestAudit record.
 | GCCLeaderActionDate | Set during updates when `gccLeaderComments` is supplied; GCC UI sends `gccLeaderActionDate`. |
 | RequestAudit.ActionBy | Inferred from the request’s previous status (`Manager` or `GCC Leader`), not from authenticated identity. |
 | RequestAudit.ActionDate | Generated by auditLogger in Asia/Kolkata local time. |
-| ModifiedBy / ModifiedDate | Not columns on Requests in the supplied request schema. Audit is append-only per status transition; comments-only edits are not audited. |
+| Status transition and audit insert | Committed in one database transaction; failure to insert the audit row rolls back the status update. |
+| RequestAudit change details | Status transitions and changed request fields/comments are recorded together in one transaction. Non-status edits use the generic actor label `User` because the API has no authenticated identity. |
 | Authorization | No backend authentication/authorization is implemented in these handlers. Role dropdowns are client-side only. |
 
-**Production requirement:** Integrate with the main app’s identity provider. Enforce who can read a request, who owns/edit-submits it, and whether the actor is a Manager or GCC Leader. Derive ActionBy from authenticated claims, not from request status. Consider recording every change, not only status changes, and execute update + audit insert in a database transaction.
+**Production requirement:** Integrate with the main app’s identity provider. Enforce who can read a request, who owns/edit-submits it, and whether the actor is a Manager or GCC Leader. Derive ActionBy from authenticated claims, not from request status. Consider recording every change, not only status changes.
 
 ## Known Limitations and Release Blockers
 
-1. **Fresh database initializer mismatch:** `database.js` creates a fallback Requests table with columns that do not match `requestController.js` and omits IsDeleted. A database initialized only by this fallback will not support the request APIs. Use/fix canonical migrations.
+1. **Existing legacy schema requires migration:** startup now creates the canonical schema on an empty database and detects incompatible existing tables without changing them. Any old fallback `Requests` table must be explicitly migrated before request APIs can run.
 2. **No authorization:** APIs do not enforce employee ownership or Manager/GCC roles. This is a production blocker for employee data and budget information.
-3. **Audit is not transactional:** request update occurs before `logAudit`; if audit insert fails, the status may change while the API returns 500 and no audit row exists.
-4. **Duplicate manager audit request:** `ApprovalModal.jsx` currently requests audit history twice when opening a request, and the first call is outside its error handler. Remove the duplicate call before integration.
-5. **No details endpoint:** frontend dialogs use a selected row from GET list; there is no GET-by-ID endpoint.
-6. **CreatedBy is absent:** Requests has no CreatedBy; EmployeeName is submitted by the client and cannot be trusted as identity.
-7. **Audit coverage is limited:** only status changes produce RequestAudit records; comments-only or detail edits are not captured.
-8. **Date/time handling:** CreatedDate uses ISO UTC input while auditLogger formats an Asia/Kolkata local timestamp. Align and standardize timezone handling across services.
-9. **Status/UI label mismatch:** manager history includes the label `Escalated to GCC Leader`, while stored status is `Pending GCC Leader`; ensure filters/labels use a deliberate mapping.
-10. **Direct manager final decisions:** the manager UI permits direct Approved/Rejected statuses, so GCC review is not mandatory in every workflow.
-11. **No email/Teams notifications, bulk approvals, workflow automation, or unified reporting.**
-12. **AG Grid Enterprise dependency:** Excel export requires a valid Enterprise license; the current environment has emitted a missing-license warning.
-13. **Request form department/category choices are fixed in the frontend.** There is no admin-managed lookup/catalog API.
+3. **CreatedBy is absent:** Requests has no CreatedBy; EmployeeName is submitted by the client and cannot be trusted as identity.
+4. **Audit actor identity is unavailable:** the API has no authenticated identity; status actors are inferred from prior status and non-status edits are labeled `User`.
+5. **Date/time handling:** CreatedDate uses ISO UTC input while auditLogger formats an Asia/Kolkata local timestamp. Align and standardize timezone handling across services.
+6. **Status/UI label mismatch:** manager history includes the label `Escalated to GCC Leader`, while stored status is `Pending GCC Leader`; ensure filters/labels use a deliberate mapping.
+7. **Direct manager final decisions:** the manager UI permits direct Approved/Rejected statuses, so GCC review is not mandatory in every workflow.
+8. **No email/Teams notifications, bulk approvals, workflow automation, or unified reporting.**
+9. **AG Grid Enterprise dependency:** Excel export requires a valid Enterprise license; the current environment has emitted a missing-license warning.
+10. **Request form department/category choices are fixed in the frontend.** There is no admin-managed lookup/catalog API.
+
+On startup, existing audit rows missing `ChangeType` are preserved and assigned the default `Status`; `ChangesJson` is added as nullable. The SQL migration remains available for applying the same update manually.
 
 ## Future Roadmap
 

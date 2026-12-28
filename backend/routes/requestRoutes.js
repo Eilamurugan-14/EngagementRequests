@@ -4,12 +4,15 @@ const router = express.Router();
 
 const {
   getRequests,
+  getRequestById,
   createRequest,
   updateRequest,
   deleteRequest,
 } = require("../controllers/requestController");
 
 router.get("/", getRequests);
+
+router.get("/:id", getRequestById);
 
 router.post("/", createRequest);
 

@@ -153,6 +153,15 @@
   width: 100%;
 }
 
+.approval-action-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  color: #b42318;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+}
+
 .approval-button-group {
   display: flex;
   flex-wrap: wrap;
@@ -179,11 +188,27 @@
 }
 
 .reject-btn {
-  background: #dc2626;
+  background: #fff;
+  border: 1px solid #007da3 !important;
+  color: #007da3 !important;
 }
 
 .approve-btn {
-  background: #16a34a;
+  background: #007da3;
+}
+
+.reject-btn:hover:not(:disabled) {
+  background: #e8f5f9;
+}
+
+.approve-btn:hover:not(:disabled) {
+  background: #006f8f;
+}
+
+.reject-btn:focus-visible,
+.approve-btn:focus-visible {
+  outline: 2px solid #007da3;
+  outline-offset: 2px;
 }
 
 .status-pending-manager {
@@ -252,6 +277,22 @@
   margin-bottom: 10px;
 }
 
+.approval-filter-control {
+  color: #4b5563;
+  display: flex;
+  flex: 1 1 130px;
+  flex-direction: column;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 5px;
+  min-width: 140px;
+}
+
+.approval-filter-control-search {
+  flex: 1 1 190px;
+  min-width: 280px;
+}
+
 .approval-search,
 .approval-filter-select {
   background: #ffffff;
@@ -259,16 +300,35 @@
   border-radius: 6px;
   height: 40px;
   padding: 0 11px;
+  width: 100%;
 }
 
-.approval-search {
-  flex: 1 1 190px;
-  min-width: 280px;
+.approval-request-state {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 36px 20px;
+  color: #4b5563;
+  text-align: center;
 }
 
-.approval-filter-select {
-  flex: 1 1 130px;
-  min-width: 140px;
+.approval-request-state-error {
+  color: #9d1235;
+}
+
+.approval-retry-btn {
+  border: 0;
+  padding: 8px 12px;
+  background: transparent;
+  color: #007da3;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.approval-retry-btn:focus-visible {
+  outline: 2px solid #007da3;
+  outline-offset: 2px;
 }
 
 
@@ -282,28 +342,4 @@
   display: flex;
   align-items: center;
   gap: 16px;
-}
-
-.audit-history-section {
-  border-top: 1px solid #e5e7eb;
-  margin-top: 18px;
-  padding-top: 14px;
-}
-
-.audit-history-section h3 {
-  color: #1f2937;
-  font-size: 15px;
-  font-weight: 600;
-  margin-bottom: 12px;
-}
-
-.audit-history-item {
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  margin-bottom: 10px;
-  padding: 10px;
-}
-
-.audit-history-item div {
-  margin-bottom: 4px;
 }

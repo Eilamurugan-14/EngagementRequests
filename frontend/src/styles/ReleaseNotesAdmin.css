@@ -95,6 +95,19 @@
   margin-bottom: 16px;
 }
 
+.release-notes-load-status,
+.release-notes-load-error {
+  padding: 16px;
+}
+
+.release-notes-load-error {
+  color: #b42318;
+}
+
+.release-notes-load-error p {
+  margin: 0 0 12px;
+}
+
 .release-notes-search {
   flex: 1;
   max-width: 420px;

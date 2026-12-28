@@ -70,6 +70,10 @@ function hasQuarter(requestQuarter, selectedQuarter) {
 
 function GCCApprovalRequests() {
   const [requests, setRequests] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [isPostActionRefreshError, setIsPostActionRefreshError] =
+    useState(false);
   const [activeTab, setActiveTab] = useState("requests");
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [userType, setUserType] = useState("GCC Leader");
@@ -77,15 +81,31 @@ function GCCApprovalRequests() {
   const [gridApi, setGridApi] = useState(null);
   const [toast, setToast] = useState(null);
 
-  const loadRequests = async () => {
+  const loadRequests = async ({ afterAction = false } = {}) => {
+    setIsLoading(true);
+    setLoadError("");
+
     try {
       const data = await getRequests();
+
+      if (!Array.isArray(data)) {
+        throw new Error("Approval requests response is invalid.");
+      }
+
       setRequests(data);
+      setIsPostActionRefreshError(false);
     } catch (error) {
       console.error(
         "Error fetching GCC approval requests:",
         error
       );
+      setIsPostActionRefreshError(afterAction);
+      setLoadError(afterAction
+        ? "Approval saved, but the latest GCC requests couldn't be loaded. Retry to refresh."
+        : "Couldn't load GCC approval requests. Check your connection and try again."
+      );
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -233,12 +253,12 @@ function GCCApprovalRequests() {
   };
 
   return (
-    <main className="gcc-page-container">
+    <div className="gcc-page-container">
       <div className="gcc-page-heading">
         <div>
-          <h2 className="page-title">
+          <h1 className="page-title">
             GCC Approval Requests
-          </h2>
+          </h1>
 
           <p className="page-subtitle">
             View and approve your
@@ -268,7 +288,9 @@ function GCCApprovalRequests() {
         </select>
       </div>
 
-      <KPICards metrics={metrics} />
+      {!isLoading && !loadError && (
+        <KPICards metrics={metrics} />
+      )}
 
       <div className="gcc-tabs-row">
         <div
@@ -319,7 +341,7 @@ function GCCApprovalRequests() {
             type="button"
             className="export-btn"
             onClick={handleExport}
-            disabled={!gridApi}
+            disabled={!gridApi || isLoading || Boolean(loadError)}
           >
             <FileDownloadIcon />
             Export Excel
@@ -392,23 +414,49 @@ function GCCApprovalRequests() {
           />
         </div>
 
-        {activeTab === "requests" && (
+        {!isLoading && !loadError && activeTab === "requests" && (
           <div className="gcc-alert-banner">
             {metrics.pending} requests
             awaiting your approval
           </div>
         )}
 
-        <GCCApprovalGrid
-          requests={visibleRequests}
-          showActions={
-            activeTab === "requests"
-          }
-          onView={setSelectedRequest}
-          onGridReady={({ api }) =>
-            setGridApi(api)
-          }
-        />
+        <div
+          aria-busy={isLoading}
+          aria-live="polite"
+        >
+          {isLoading ? (
+            <div className="gcc-request-state" role="status">
+              Loading GCC approval requests...
+            </div>
+          ) : loadError ? (
+            <div className="gcc-request-state gcc-request-state-error" role="alert">
+              <p>{loadError}</p>
+              <button
+                type="button"
+                className="gcc-retry-btn"
+                onClick={() =>
+                  loadRequests({
+                    afterAction: isPostActionRefreshError,
+                  })
+                }
+              >
+                Retry
+              </button>
+            </div>
+          ) : (
+            <GCCApprovalGrid
+              requests={visibleRequests}
+              showActions={
+                activeTab === "requests"
+              }
+              onView={setSelectedRequest}
+              onGridReady={({ api }) =>
+                setGridApi(api)
+              }
+            />
+          )}
+        </div>
       </div>
 
       <GCCApprovalModal
@@ -440,7 +488,7 @@ function GCCApprovalRequests() {
           </button>
         </div>
       )}
-    </main>
+    </div>
   );
 }
 

@@ -58,8 +58,7 @@ function ReleaseNotePopup() {
     }
   }
 
-    useEffect(() => {
-    console.log("ReleaseNotePopup mounted");
+  useEffect(() => {
     loadLatestReleaseNote();
 
   }, []);

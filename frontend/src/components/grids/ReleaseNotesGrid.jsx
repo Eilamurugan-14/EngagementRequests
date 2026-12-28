@@ -157,6 +157,14 @@ function ReleaseNoteActionRenderer({
       <button
         type="button"
         className="icon-btn"
+        aria-label={`${
+          isPublished ? "Unpublish" : "Publish"
+        } release note: ${data.Title}`}
+        disabled={
+          context.publishingNoteId !== null &&
+          String(context.publishingNoteId) ===
+            String(data.ReleaseNoteId)
+        }
         onClick={() =>
           context.onTogglePublish?.(
             data
@@ -205,6 +213,7 @@ function ReleaseNotesGrid({
   onEdit,
   onDelete,
   onTogglePublish,
+  publishingNoteId = null,
 }) {
   const gridApiRef = useRef(null);
 
@@ -250,6 +259,7 @@ function ReleaseNotesGrid({
             onEdit,
             onDelete,
             onTogglePublish,
+            publishingNoteId,
           }}
           pagination
           paginationPageSize={10}

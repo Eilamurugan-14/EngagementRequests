@@ -1,6 +1,21 @@
 const { all, get, run } =
   require("../config/database");
 
+function normalizeProficiencyLevel(value) {
+  const isNumericInput =
+    typeof value === "number" ||
+    (typeof value === "string" && value.trim() !== "");
+
+  if (!isNumericInput) {
+    return null;
+  }
+
+  const level = Number(value);
+  return Number.isInteger(level) && level >= 1 && level <= 5
+    ? level
+    : null;
+}
+
 async function getEmployeeProfile(
   req,
   res
@@ -131,11 +146,9 @@ async function addEmployeeSkill(
       proficiencyLevel,
     } = req.body;
 
-    if (
-      !proficiencyLevel ||
-      proficiencyLevel < 1 ||
-      proficiencyLevel > 5
-    ) {
+    const level = normalizeProficiencyLevel(proficiencyLevel);
+
+    if (level === null) {
       return res.status(400).json({
         message:
           "Proficiency level must be between 1 and 5",
@@ -176,7 +189,7 @@ async function addEmployeeSkill(
       [
         employeeId,
         skillId,
-        proficiencyLevel,
+        level,
         employeeId,
       ]
     );
@@ -247,11 +260,9 @@ async function updateEmployeeSkill(
       proficiencyLevel,
     } = req.body;
 
-    if (
-      !proficiencyLevel ||
-      proficiencyLevel < 1 ||
-      proficiencyLevel > 5
-    ) {
+    const level = normalizeProficiencyLevel(proficiencyLevel);
+
+    if (level === null) {
       return res.status(400).json({
         message:
           "Proficiency level must be between 1 and 5",
@@ -284,7 +295,7 @@ async function updateEmployeeSkill(
       WHERE EmployeeSkillId = ?
       `,
       [
-        proficiencyLevel,
+        level,
         existing.EmployeeId,
         req.params.id,
       ]

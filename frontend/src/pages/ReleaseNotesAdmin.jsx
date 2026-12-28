@@ -32,10 +32,24 @@ import {
   getPublishedDate,
   getReleaseNoteContent,
 } from "../utils/releaseNoteUtils";
+import {
+  showErrorToast,
+  showSuccessToast,
+} from "../utils/toastUtils";
 
 function ReleaseNotesAdmin() {
   const [releaseNotes, setReleaseNotes] =
     useState([]);
+  const [isLoading, setIsLoading] =
+    useState(true);
+  const [loadError, setLoadError] =
+    useState("");
+  const [isSaving, setIsSaving] =
+    useState(false);
+  const [isDeleting, setIsDeleting] =
+    useState(false);
+  const [publishingNoteId, setPublishingNoteId] =
+    useState(null);
 
   const [activeTab, setActiveTab] =
     useState(0);
@@ -237,18 +251,30 @@ setAudiences(
  async function handleTogglePublish(
   note
 ) {
-  try {
+  if (publishingNoteId !== null) {
+    return;
+  }
 
+  setPublishingNoteId(note.ReleaseNoteId);
+  try {
     await togglePublish(
       note.ReleaseNoteId
     );
 
     await loadReleaseNotes();
-
+    showSuccessToast(
+      Number(note.IsPublished) === 1 || note.IsPublished === true
+        ? "Release note unpublished."
+        : "Release note published."
+    );
   } catch (error) {
-
-    console.error(error);
-
+    console.error("Unable to update release note publication:", error);
+    showErrorToast(
+      error.response?.data?.message ||
+        "Unable to update the release note publication status."
+    );
+  } finally {
+    setPublishingNoteId(null);
   }
 }
 
@@ -307,6 +333,11 @@ function closePreviewDialog() {
 }
 
 async function saveReleaseNote() {
+  if (isSaving) {
+    return;
+  }
+
+  setIsSaving(true);
   try {
     const isEditingPublishedNote =
       editingNote?.IsPublished === true ||
@@ -401,19 +432,30 @@ async function saveReleaseNote() {
     await loadReleaseNotes();
 
     closeAddDialog();
+    showSuccessToast(
+      dialogMode === "add"
+        ? "Release note created."
+        : "Release note updated."
+    );
 
   } catch (error) {
-    console.error(error);
+    console.error("Unable to save release note:", error);
+    showErrorToast(
+      error.response?.data?.message ||
+        "Unable to save the release note."
+    );
+  } finally {
+    setIsSaving(false);
   }
 }
 
 async function confirmDeleteReleaseNote() {
-  if (!noteToDelete) {
+  if (!noteToDelete || isDeleting) {
     return;
   }
 
+  setIsDeleting(true);
   try {
-
     await deleteReleaseNote(
       noteToDelete.ReleaseNoteId
     );
@@ -421,23 +463,43 @@ async function confirmDeleteReleaseNote() {
     await loadReleaseNotes();
 
     closeDeleteDialog();
-
+    showSuccessToast("Release note deleted.");
   } catch (error) {
-
-    console.error(error);
-
+    console.error("Unable to delete release note:", error);
+    showErrorToast(
+      error.response?.data?.message ||
+        "Unable to delete the release note."
+    );
+  } finally {
+    setIsDeleting(false);
   }
 }
  
 
   async function loadReleaseNotes() {
+    setIsLoading(true);
+    setLoadError("");
+
     try {
       const data =
         await getReleaseNotes();
 
+      if (!Array.isArray(data)) {
+        throw new Error("The server returned an invalid release notes response.");
+      }
+
       setReleaseNotes(data);
+      return true;
     } catch (error) {
-      console.error(error);
+      console.error("Unable to load release notes:", error);
+      setLoadError(
+        error.response?.data?.message ||
+          error.message ||
+          "Unable to load release notes."
+      );
+      return false;
+    } finally {
+      setIsLoading(false);
     }
   }
 
@@ -449,7 +511,7 @@ async function confirmDeleteReleaseNote() {
 
 
   return (
-    <main className="release-notes-page">
+    <div className="release-notes-page">
 
       <h1 className="release-notes-title">
         Admin Panel
@@ -499,21 +561,40 @@ async function confirmDeleteReleaseNote() {
 </button>
 
 </div>
-<ReleaseNotesGrid
-  releaseNotes={releaseNotes}
-  searchTerm={searchTerm}
-  onView={handleView}
-  onEdit={handleEdit}
-  onDelete={handleDelete}
-  onTogglePublish={handleTogglePublish}
-/>
+{isLoading ? (
+  <p className="release-notes-load-status" role="status">
+    Loading release notes...
+  </p>
+) : loadError ? (
+  <div className="release-notes-load-error" role="alert">
+    <p>{loadError}</p>
+    <Button
+      variant="outlined"
+      onClick={loadReleaseNotes}
+    >
+      Retry
+    </Button>
+  </div>
+) : (
+  <ReleaseNotesGrid
+    releaseNotes={releaseNotes}
+    searchTerm={searchTerm}
+    publishingNoteId={publishingNoteId}
+    onView={handleView}
+    onEdit={handleEdit}
+    onDelete={handleDelete}
+    onTogglePublish={handleTogglePublish}
+  />
+)}
           </>
         )}
 
       </div>
 <Dialog
   open={addDialogOpen}
-  onClose={closeAddDialog}
+onClose={() => {
+  if (!isSaving) closeAddDialog();
+}}
   maxWidth="lg"
   fullWidth
   PaperProps={{
@@ -874,6 +955,7 @@ async function confirmDeleteReleaseNote() {
   <DialogActions>
     <Button
       onClick={closeAddDialog}
+      disabled={isSaving}
     >
       Cancel
     </Button>
@@ -881,11 +963,14 @@ async function confirmDeleteReleaseNote() {
     <Button
       variant="contained"
       onClick={saveReleaseNote}
+      disabled={isSaving}
       className="release-note-primary-action"
     >
-      {dialogMode === "add"
-  ? "Create"
-  : "Update"}
+      {isSaving
+        ? "Saving..."
+        : dialogMode === "add"
+          ? "Create"
+          : "Update"}
     </Button>
   </DialogActions>
   </Dialog>
@@ -893,7 +978,9 @@ async function confirmDeleteReleaseNote() {
 
 <Dialog
   open={deleteDialogOpen}
-  onClose={closeDeleteDialog}
+  onClose={() => {
+    if (!isDeleting) closeDeleteDialog();
+  }}
   maxWidth="xs"
   fullWidth
 >
@@ -924,6 +1011,7 @@ async function confirmDeleteReleaseNote() {
 
     <Button
       onClick={closeDeleteDialog}
+      disabled={isDeleting}
     >
       Cancel
     </Button>
@@ -933,8 +1021,9 @@ async function confirmDeleteReleaseNote() {
       onClick={
         confirmDeleteReleaseNote
       }
+      disabled={isDeleting}
     >
-      Delete
+      {isDeleting ? "Deleting..." : "Delete"}
     </Button>
 
   </DialogActions>
@@ -1048,7 +1137,7 @@ async function confirmDeleteReleaseNote() {
   </DialogActions>
 
 </Dialog>
-    </main>
+    </div>
   );
 }
 

@@ -4,6 +4,9 @@ import {
   updateRequest,
   getAuditHistory,
 } from "../services/api";
+import RequestAuditHistory from "./RequestAuditHistory";
+import RequestDetailsState from "./RequestDetailsState";
+import useRequestDetails from "../hooks/useRequestDetails";
 import "../styles/ApprovalRequests.css";
 
 function ApprovalModal({
@@ -14,60 +17,72 @@ function ApprovalModal({
 })  {
   const [comments, setComments] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [actionError, setActionError] = useState("");
   const [auditHistory, setAuditHistory] = useState([]);
+  const [isAuditLoading, setIsAuditLoading] = useState(false);
+  const requestId = request?.id;
+  const {
+    request: requestDetails,
+    isLoading,
+    error: detailsError,
+    retry,
+  } = useRequestDetails(requestId);
 
   useEffect(() => {
-  setComments(request?.managerComments || "");
+    setComments(requestDetails?.managerComments || "");
+  }, [requestDetails]);
 
-  async function loadAuditHistory() {
-    if (!request?.id) {
-      return;
-    }
-    const history = await getAuditHistory(
-  request.id
-);
+  useEffect(() => {
+    setActionError("");
+  }, [requestId]);
 
-console.log("REQUEST ID:", request.id);
-console.log("AUDIT HISTORY:", history);
+  useEffect(() => {
+    let active = true;
 
-setAuditHistory(history);
-    try {
-      const history =
-        await getAuditHistory(
-          request.id
-        );
-
-      setAuditHistory(history);
-    } catch (error) {
-      console.error(
-        "Error loading audit history:",
-        error
-      );
-
+    if (!requestDetails?.id) {
       setAuditHistory([]);
+      setIsAuditLoading(false);
+      return () => {
+        active = false;
+      };
     }
-  }
 
-  loadAuditHistory();
-}, [request]);
+    setAuditHistory([]);
+    setIsAuditLoading(true);
+
+    getAuditHistory(requestDetails.id)
+      .then((history) => {
+        if (active) setAuditHistory(history);
+      })
+      .catch((error) => {
+        console.error("Error loading audit history:", error);
+        if (active) setAuditHistory([]);
+      })
+      .finally(() => {
+        if (active) setIsAuditLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [requestDetails?.id]);
 
   if (!request) return null;
 
-  
-
   const handleAction = async (status) => {
+    setActionError("");
     setIsSaving(true);
     try {
-      await updateRequest(request.id, {
+      await updateRequest(requestDetails.id, {
         status,
         managerComments: comments,
         actionDate: new Date().toISOString().split("T")[0],
       });
-      await refreshRequests();
+      await refreshRequests({ afterAction: true });
       onClose();
     } catch (error) {
       console.error("Error updating approval request:", error);
-      alert("Unable to update the request.");
+      setActionError("Unable to update the request. Please try again.");
     } finally {
       setIsSaving(false);
     }
@@ -98,132 +113,106 @@ setAuditHistory(history);
           </button>
         </div>
 
-        <div className="approval-details-grid">
-          <Detail label="Request ID" value={request.id} />
-          <Detail label="Employee Name" value={request.employee} />
-          <Detail label="Category" value={request.category} />
-          <Detail label="Event" value={request.event} />
-          <Detail label="Event Date" value={request.eventDate} />
-          <Detail label="Venue" value={request.venue} />
-          <Detail label="Headcount" value={request.headcount} />
-          <Detail label="Budget" value={`₹${request.budget}`} />
-          <Detail label="Quarter" value={request.quarter} />
-          <Detail label="Status" value={request.status} />
-          <Detail label="Description" value={request.description || "-"} fullWidth />
-        </div>
+        {!requestDetails ? (
+          <RequestDetailsState
+            isLoading={isLoading}
+            error={detailsError}
+            onRetry={retry}
+          />
+        ) : (
+          <>
+            <div className="approval-details-grid">
+              <Detail label="Request ID" value={requestDetails.id} />
+              <Detail label="Employee Name" value={requestDetails.employee} />
+              <Detail label="Category" value={requestDetails.category} />
+              <Detail label="Event" value={requestDetails.event} />
+              <Detail label="Event Date" value={requestDetails.eventDate} />
+              <Detail label="Venue" value={requestDetails.venue} />
+              <Detail label="Headcount" value={requestDetails.headcount} />
+              <Detail label="Budget" value={`₹${requestDetails.budget}`} />
+              <Detail label="Quarter" value={requestDetails.quarter} />
+              <Detail label="Status" value={requestDetails.status} />
+              <Detail
+                label="Description"
+                value={requestDetails.description || "-"}
+                fullWidth
+              />
+            </div>
 
-        <div className="audit-history-section">
-  <h3>Approval History</h3>
+            <RequestAuditHistory
+              items={auditHistory}
+              isLoading={isAuditLoading}
+            />
 
-  {auditHistory.length === 0 ? (
-    <p>No history available.</p>
-  ) : (
-    auditHistory.map((item) => (
-      <div
-        key={item.AuditId}
-        className="audit-history-item"
-      >
-        <div>
-          <strong>
-            {item.ActionBy}
-          </strong>
-        </div>
+            {!isHistoryView && (
+              <>
+                <label
+                  className="approval-comments-label"
+                  htmlFor="manager-comments"
+                >
+                  Manager Comments
+                </label>
 
-        <div>
-          {item.OldStatus}
-          {" → "}
-          {item.NewStatus}
-        </div>
+                <textarea
+                  id="manager-comments"
+                  className="approval-comments"
+                  placeholder="Add comments..."
+                  value={comments}
+                  onChange={(event) => setComments(event.target.value)}
+                  disabled={isSaving}
+                />
+              </>
+            )}
 
-        <div>
-          {new Date(
-            item.ActionDate
-          ).toLocaleString("en-IN", {
-            dateStyle: "medium",
-            timeStyle: "medium",
-          })}
-        </div>
+            {actionError && (
+              <p className="approval-action-error" role="alert">
+                {actionError}
+              </p>
+            )}
 
-        {item.Comments && (
-          <div>
-            {item.Comments}
-          </div>
+            <div className="approval-button-group">
+              <button
+                type="button"
+                className="cancel-btn"
+                onClick={onClose}
+                disabled={isSaving}
+              >
+                {isHistoryView ? "Close" : "Cancel"}
+              </button>
+
+              {!isHistoryView && (
+                <>
+                  <button
+                    type="button"
+                    className="escalate-btn"
+                    onClick={() => handleAction("Pending GCC Leader")}
+                    disabled={isSaving}
+                  >
+                    Escalate to GCC Leader
+                  </button>
+
+                  <button
+                    type="button"
+                    className="reject-btn"
+                    onClick={() => handleAction("Rejected")}
+                    disabled={isSaving}
+                  >
+                    Reject
+                  </button>
+
+                  <button
+                    type="button"
+                    className="approve-btn"
+                    onClick={() => handleAction("Approved")}
+                    disabled={isSaving}
+                  >
+                    Approve
+                  </button>
+                </>
+              )}
+            </div>
+          </>
         )}
-      </div>
-    ))
-  )}
-</div>
-
-
-        {!isHistoryView && (
-  <>
-    <label
-      className="approval-comments-label"
-      htmlFor="manager-comments"
-    >
-      Manager Comments
-    </label>
-
-    <textarea
-      id="manager-comments"
-      className="approval-comments"
-      placeholder="Add comments..."
-      value={comments}
-      onChange={(event) =>
-        setComments(event.target.value)
-      }
-      disabled={isSaving}
-    />
-  </>
-)}
-
-        <div className="approval-button-group">
-  <button
-    type="button"
-    className="cancel-btn"
-    onClick={onClose}
-    disabled={isSaving}
-  >
-    {isHistoryView ? "Close" : "Cancel"}
-  </button>
-
-  {!isHistoryView && (
-    <>
-      <button
-        type="button"
-        className="escalate-btn"
-        onClick={() =>
-          handleAction("Pending GCC Leader")
-        }
-        disabled={isSaving}
-      >
-        Escalate to GCC Leader
-      </button>
-
-      <button
-        type="button"
-        className="reject-btn"
-        onClick={() =>
-          handleAction("Rejected")
-        }
-        disabled={isSaving}
-      >
-        Reject
-      </button>
-
-      <button
-        type="button"
-        className="approve-btn"
-        onClick={() =>
-          handleAction("Approved")
-        }
-        disabled={isSaving}
-      >
-        Approve
-      </button>
-    </>
-  )}
-</div>
     </Dialog>
   );
 }
