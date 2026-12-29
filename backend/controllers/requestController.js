@@ -435,32 +435,49 @@ async function updateRequest(req, res) {
 
 async function deleteRequest(req, res) {
   try {
-    const current = await get(
-      `
-      SELECT *
-      FROM Requests
-      WHERE Id = ?
-        AND IsDeleted = 0
-      `,
-      [req.params.id]
-    );
+    const result = await withTransaction(async (transaction) => {
+      const current = await transaction.get(
+        `
+        SELECT *
+        FROM Requests WITH (UPDLOCK, HOLDLOCK)
+        WHERE Id = ? AND IsDeleted = 0
+        `,
+        [req.params.id]
+      );
 
-    if (!current) {
-      return res.status(404).json({
-        message: "Request not found",
-      });
+      if (!current) {
+        return {
+          status: 404,
+          body: { message: "Request not found" },
+        };
+      }
+
+      await transaction.run(
+        `
+        UPDATE Requests
+        SET IsDeleted = 1
+        WHERE Id = ? AND IsDeleted = 0
+        `,
+        [req.params.id]
+      );
+
+      await logAudit(
+        {
+          requestId: req.params.id,
+          oldStatus: current.Status,
+          newStatus: current.Status,
+          actionBy: "User",
+          changeType: "Deleted",
+        },
+        transaction.run
+      );
+
+      return {};
+    });
+
+    if (result.status) {
+      return res.status(result.status).json(result.body);
     }
-
-   
-
-    await run(
-      `
-      UPDATE Requests
-      SET IsDeleted = 1
-      WHERE Id = ?
-      `,
-      [req.params.id]
-    );
 
     res.json({
       message:

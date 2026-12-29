@@ -1,5 +1,5 @@
 const { all, get, run } = require("../config/database");
-const { isDeleteLocked } = require("../utils/releaseNoteRetention");
+const { getDeleteLockReason } = require("../utils/releaseNoteRetention");
 
 
 
@@ -13,6 +13,7 @@ async function getReleaseNotes(req, res) {
       Title,
       Version,
       IsPublished,
+      PublishedDate,
       CreatedBy,
       Summary,
       ContentJson
@@ -94,7 +95,7 @@ async function updateReleaseNote(req, res) {
       contentJson,
     } = req.body;
 
-    await run(
+    const result = await run(
       `
       UPDATE XopsReleaseNotes
       SET
@@ -115,6 +116,12 @@ async function updateReleaseNote(req, res) {
         id,
       ]
     );
+
+    if (result.changes === 0) {
+      return res.status(404).json({
+        message: "Release note not found",
+      });
+    }
 
     res.json({
       message:
@@ -138,7 +145,7 @@ async function deleteReleaseNote(req, res) {
       `
       SELECT
         IsPublished,
-        ContentJson
+        PublishedDate
       FROM XopsReleaseNotes
       WHERE ReleaseNoteId = ?
       `,
@@ -151,7 +158,16 @@ async function deleteReleaseNote(req, res) {
       });
     }
 
-    if (isDeleteLocked(note)) {
+    const deleteLockReason = getDeleteLockReason(note);
+
+    if (deleteLockReason === "published-date-unavailable") {
+      return res.status(409).json({
+        message:
+          "Cannot verify the deletion retention period because the published date is missing or invalid.",
+      });
+    }
+
+    if (deleteLockReason === "retention-period") {
       return res.status(403).json({
         message:
           "Published release notes older than 7 days cannot be deleted.",
@@ -194,6 +210,13 @@ async function togglePublish(req, res) {
       `,
       [id]
     );
+
+    if (!note) {
+      return res.status(404).json({
+        message: "Release note not found",
+      });
+    }
+
     let content = [];
 
     if (note?.ContentJson) {
@@ -316,7 +339,7 @@ async function getLatestPublishedReleaseNote(
       ContentJson
     FROM XopsReleaseNotes
     WHERE IsPublished = 1
-    ORDER BY ReleaseNoteId DESC
+    ORDER BY PublishedDate DESC, ReleaseNoteId DESC
    `);
 
     res.json(
@@ -352,7 +375,7 @@ async function getPublishedReleaseNotes(
         ContentJson
       FROM XopsReleaseNotes
       WHERE IsPublished = 1
-      ORDER BY ReleaseNoteId DESC
+      ORDER BY PublishedDate DESC, ReleaseNoteId DESC
     `);
 
     res.json(rows);

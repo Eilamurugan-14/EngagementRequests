@@ -19,7 +19,7 @@ import Tooltip from "@mui/material/Tooltip";
 
 import "../../styles/EmployeeGrid.css";
 import "./registerGridModules";
-import { isDeleteLocked } from "../../utils/releaseNoteRetention";
+import { getDeleteLockReason } from "../../utils/releaseNoteRetention";
 import {
   getPublishedDate,
   getReleaseAudience,
@@ -99,7 +99,8 @@ function ReleaseNoteActionRenderer({
     data.IsPublished === true ||
     data.IsPublished === 1 ||
     data.IsPublished === "1";
-  const deleteLocked = isDeleteLocked(data);
+  const deleteLockReason = getDeleteLockReason(data);
+  const deleteLocked = deleteLockReason !== null;
 
   return (
     <div
@@ -134,8 +135,10 @@ function ReleaseNoteActionRenderer({
 
       <Tooltip
         title={
-          deleteLocked
+          deleteLockReason === "retention-period"
             ? "Published release notes older than 7 days cannot be deleted."
+            : deleteLockReason === "published-date-unavailable"
+            ? "Cannot verify the deletion period because the published date is missing or invalid."
             : ""
         }
       >

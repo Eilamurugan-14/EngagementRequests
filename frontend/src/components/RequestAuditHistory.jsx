@@ -52,6 +52,8 @@ function RequestAuditHistory({ items, isLoading = false }) {
                 <span>
                   {changeType === "Status"
                     ? "Status changed"
+                    : changeType === "Deleted"
+                    ? "Request deleted"
                     : "Request updated"}
                 </span>
               </div>

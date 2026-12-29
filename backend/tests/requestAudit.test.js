@@ -138,6 +138,52 @@ async function fetchRequestWithMockDatabase(row) {
   }
 }
 
+async function deleteRequestWithMockDatabase(current) {
+  const databasePath = require.resolve("../config/database");
+  const controllerPath = require.resolve("../controllers/requestController");
+  const originalDatabase = require(databasePath);
+  const queries = [];
+  const transaction = {
+    run: async (sql, params) => {
+      queries.push({ sql, params });
+      return { count: 1 };
+    },
+    get: async () => current,
+  };
+
+  require.cache[databasePath].exports = {
+    ...originalDatabase,
+    withTransaction: async (callback) => callback(transaction),
+  };
+  delete require.cache[controllerPath];
+
+  try {
+    const { deleteRequest } = require(controllerPath);
+    const response = {
+      statusCode: 200,
+      body: undefined,
+      status(code) {
+        this.statusCode = code;
+        return this;
+      },
+      json(value) {
+        this.body = value;
+        return this;
+      },
+    };
+
+    await deleteRequest(
+      { params: { id: "ENG-001" } },
+      response
+    );
+
+    return { queries, response };
+  } finally {
+    require.cache[databasePath].exports = originalDatabase;
+    delete require.cache[controllerPath];
+  }
+}
+
 test("buildRequestChanges captures detail and comment edits", () => {
   const current = makeRequest();
   const values = {
@@ -268,4 +314,36 @@ test("getRequestById returns 404 when the request is missing or deleted", async 
   assert.deepEqual(response.body, {
     message: "Request not found",
   });
+});
+
+test("deleting a request records a deletion audit event in the transaction", async () => {
+  const { queries, response } = await deleteRequestWithMockDatabase(
+    makeRequest()
+  );
+  const deleteQuery = queries.find(({ sql }) =>
+    sql.includes("SET IsDeleted = 1")
+  );
+  const auditInsert = queries.find(({ sql }) =>
+    sql.includes("INSERT INTO RequestAudit")
+  );
+
+  assert.equal(response.statusCode, 200);
+  assert.ok(deleteQuery);
+  assert.ok(auditInsert);
+  assert.deepEqual(deleteQuery.params, ["ENG-001"]);
+  assert.equal(auditInsert.params[0], "ENG-001");
+  assert.equal(auditInsert.params[1], "Pending Manager");
+  assert.equal(auditInsert.params[2], "Pending Manager");
+  assert.equal(auditInsert.params[4], "User");
+  assert.equal(auditInsert.params[6], "Deleted");
+});
+
+test("deleting a missing or already deleted request returns 404 without writing", async () => {
+  const { queries, response } = await deleteRequestWithMockDatabase(null);
+
+  assert.equal(response.statusCode, 404);
+  assert.deepEqual(response.body, {
+    message: "Request not found",
+  });
+  assert.equal(queries.length, 0);
 });

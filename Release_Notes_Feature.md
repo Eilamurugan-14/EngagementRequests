@@ -40,7 +40,7 @@ An editor preview uses the same renderer as the employee-facing views. Saving cr
 
 ### Header notification feed
 
-The notification menu requests all published notes in descending `ReleaseNoteId` order, shows an unread count and note summaries, and opens a selected note in a preview dialog. Opening a note marks it read using `read_release_note_<ReleaseNoteId>`. Read markers are stored in browser `localStorage`.
+The notification menu requests all published notes in descending `PublishedDate` order, using `ReleaseNoteId` as a tie-breaker. It shows an unread count and note summaries, and opens a selected note in a preview dialog. Opening a note marks it read using `read_release_note_<ReleaseNoteId>`. Read markers are stored in browser `localStorage`.
 
 The menu also displays an Announcements tab and a “View Release History” footer, but announcements are not implemented and the history footer currently has no navigation action.
 
@@ -60,6 +60,8 @@ The SQL Server table stores note metadata (`Title`, `Version`, `Summary`, public
 
 `ReleaseNotePreview` renders the title, version, published date, summary, and content sections. A missing visibility block defaults to all supported sections. Although release type and audience are stored by the editor, the preview does not currently display them, and audience selection does not restrict which employees receive a note.
 
+Deletion retention is enforced using the database `PublishedDate` timestamp. Published notes older than seven days are blocked from deletion. If a published note has a missing, invalid, or future timestamp, deletion is also blocked until its publication date is repaired; draft notes do not require a publication timestamp.
+
 ## API
 
 The backend mounts these endpoints under `/api/release-notes`:
@@ -68,8 +70,8 @@ The backend mounts these endpoints under `/api/release-notes`:
 |---|---|---|
 | `GET` | `/` | List all notes for the admin grid. |
 | `POST` | `/` | Create a draft note. |
-| `GET` | `/published` | List all published notes for the notification feed. |
-| `GET` | `/latest-published` | Return the published note with the greatest `ReleaseNoteId`, or `null`. |
+| `GET` | `/published` | List all published notes, newest publication first (then descending ID for ties), for the notification feed. |
+| `GET` | `/latest-published` | Return the published note with the newest `PublishedDate` (then greatest ID for ties), or `null`. |
 | `PUT` | `/:id` | Update a note. |
 | `DELETE` | `/:id` | Delete a note. |
 | `PATCH` | `/:id/publish` | Toggle publication status. |
@@ -83,7 +85,8 @@ The following are recommendations based on the current implementation; they are 
 1. **Protect administrative operations.** Add authentication and administrator authorization for create, update, delete, publish, and the all-notes endpoint. The release-note routes currently show no route-level authorization middleware.
 2. **Use one employee-specific read state.** Replace the two local-storage key formats with one read/acknowledgement model. Persist read state by authenticated employee (and note ID) if it should follow the employee across browsers and devices. Decide whether acknowledging the popup should also mark the notification-feed item as read.
 3. **Validate and version `ContentJson`.** Validate request fields and block shapes on the server, handle malformed stored JSON without crashing the UI, and define a versioned payload contract for future editor changes.
-4. **Keep publication metadata consistent.** The publish handler changes `IsPublished` and `ContentJson`, but does not update the table's `PublishedDate` column. Set and clear the canonical date consistently and use it in the grid and employee views.
+4. **Define one publication-date source of truth.** When publishing, the handler updates both the `PublishedDate` column and the `publishedInfo` block in `ContentJson`. Unpublishing leaves those previous date values in place, while the grid and employee views currently display the `ContentJson` date. Decide whether the SQL date represents the last publication or only the current publication, then keep the UI, retention logic, and stored values consistent with that decision.
+5. **Backfill legacy publication timestamps.** Published rows with a null `PublishedDate` sort after rows with a timestamp and cannot be deleted until their date is repaired. Backfill those records from a verified publication date before relying on the new ordering and retention behavior.
 
 ### Priority 2 — Complete the employee experience
 

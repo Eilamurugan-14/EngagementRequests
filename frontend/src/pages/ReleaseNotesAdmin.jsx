@@ -595,37 +595,40 @@ async function confirmDeleteReleaseNote() {
 onClose={() => {
   if (!isSaving) closeAddDialog();
 }}
+  className="release-note-editor-dialog"
   maxWidth="lg"
   fullWidth
   PaperProps={{
+    className: "release-note-editor-paper",
     sx: {
-      height: "85vh",
+      height: "min(88vh, 920px)",
+      maxHeight: "calc(100% - 32px)",
     },
   }}
 >
   <>
 
-  <DialogTitle>
-
-    {dialogMode === "add"
-      ? "Add Release Note"
-      : "Edit Release Note"}
-
+  <DialogTitle className="release-note-editor-title">
+    <span className="release-note-editor-kicker">
+      Release notes / {dialogMode === "add" ? "New draft" : "Edit"}
+    </span>
+    <span className="release-note-editor-heading">
+      {dialogMode === "add" ? "Create release note" : "Edit release note"}
+    </span>
+    <span className="release-note-editor-subtitle">
+      Build the update and review how it will appear to employees.
+    </span>
   </DialogTitle>
 
   
 </>
 
   <DialogContent
-    className="skill-dialog-content"
+    className="skill-dialog-content release-note-editor-content"
   >
   <div className="builder-layout">
 
   <div className="builder-form">
-
-    <div className="builder-section-header">
-      Release Information
-    </div>
 
     <div className="builder-section-header">
   Visible Sections
@@ -676,6 +679,8 @@ onClose={() => {
 
 </div>
 
+    <div className="builder-identity-grid">
+
     <div className="content-builder-card">
 
       <TextField
@@ -701,6 +706,8 @@ onClose={() => {
         fullWidth
         size="small"
       />
+
+    </div>
 
     </div>
 
@@ -886,6 +893,15 @@ onClose={() => {
 
   <div className="builder-preview">
 
+  <div className="builder-preview-heading">
+    <div>
+      <span className="builder-preview-kicker">Live preview</span>
+      <span className="builder-preview-audience">Employee view</span>
+    </div>
+    <span className="builder-preview-hint">Updates as you edit</span>
+  </div>
+
+  <div className="builder-preview-canvas">
   <ReleaseNotePreview
     releaseNote={{
       Title: title,
@@ -946,6 +962,7 @@ onClose={() => {
   />
   <div className="release-note-demo-action-container">
     <ReleaseNoteDemoAction releaseNote={{ Title: title }} />
+  </div>
   </div>
 
 </div>
